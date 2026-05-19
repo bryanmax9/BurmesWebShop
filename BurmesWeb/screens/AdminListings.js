@@ -83,8 +83,8 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
   const [letterValue, setLetterValue] = useState(null);
   const [tallaAmericana, setTallaAmericana] = useState("");
 
-  // Up to 3 images
-  const [images, setImages] = useState([null, null, null]); // each: { previewUrl, imageUrl, driveFileId }
+  // Up to 4 images
+  const [images, setImages] = useState([null, null, null, null]); // each: { previewUrl, imageUrl, driveFileId }
   const [activeUploadIndex, setActiveUploadIndex] = useState(null);
   // Up to 3 videos
   const [videos, setVideos] = useState([null, null, null]); // each: { videoUrl, driveFileId, fileName }
@@ -122,7 +122,7 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
         ? product.driveFileIds
         : (product.driveFileId ? [product.driveFileId] : []);
 
-      const next = [0, 1, 2].map((idx) => {
+      const next = [0, 1, 2, 3].map((idx) => {
         const imageUrl = urls[idx] || null;
         const driveFileId = ids[idx] || (imageUrl ? extractDriveFileId(imageUrl) : null);
         return imageUrl
@@ -158,7 +158,7 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
       setIsLetterCollection(false);
       setLetterValue(null);
       setTallaAmericana("");
-      setImages([null, null, null]);
+      setImages([null, null, null, null]);
       setVideos([null, null, null]);
     }
     setCategoryPickerOpen(false);
@@ -337,9 +337,9 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
         isFeatured,
         category: categoryId,
         image: imageUrls[0],
-        images: imageUrls.slice(0, 3),
+        images: imageUrls.slice(0, 4),
         driveFileId: driveFileIds[0] || null,
-        driveFileIds: driveFileIds.slice(0, 3),
+        driveFileIds: driveFileIds.slice(0, 4),
         videos: videoUrls.slice(0, 3),
         videoFileIds: videoFileIds.slice(0, 3),
         sku: skuValue,
@@ -803,12 +803,12 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
               </View>
             </View>
             <View style={styles.formField}>
-              <Text style={styles.formLabel}>Imágenes del producto (1–3) *</Text>
+              <Text style={styles.formLabel}>Imágenes del producto (1–4) *</Text>
               <Text style={styles.formHint}>
-                Upload at least 1 image (you can add up to 3). The first image will be used as the cover in the product grid.
+                Sube al menos 1 imagen (puedes agregar hasta 4). La primera imagen se usará como portada en el catálogo.
               </Text>
               <View style={styles.imageSlotsRow}>
-                {[0, 1, 2].map((idx) => {
+                {[0, 1, 2, 3].map((idx) => {
                   const slot = images[idx];
                   const preview = slot?.previewUrl || slot?.imageUrl;
                   const isActive = uploading && activeUploadIndex === idx;

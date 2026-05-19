@@ -8,16 +8,31 @@ import {
   SafeAreaView,
   StatusBar,
   Dimensions,
+  TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import ProductList from "./ProductList";
 import { useAuth } from "../../contexts/AuthContext";
+
+const MATERIAL_FILTERS = [
+  { value: null,    label: "Todo" },
+  { value: "oro",   label: "Oro" },
+  { value: "plata", label: "Plata" },
+];
+
+const SORT_OPTIONS = [
+  { value: null,         label: "Relevancia" },
+  { value: "price_asc",  label: "Menor precio" },
+  { value: "price_desc", label: "Mayor precio" },
+];
 
 const ProductContainer = ({ onScroll, selectedCategory, onProductPress, filterNovios, genderFilter, discoverFilter }) => {
   const { getProducts } = useAuth();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [scrollY, setScrollY] = useState(0);
+  const [materialFilter, setMaterialFilter] = useState(null);
+  const [sortBy, setSortBy] = useState(null);
 
   // State to track window dimensions - updates dynamically
   const [windowDimensions, setWindowDimensions] = useState(
@@ -25,6 +40,8 @@ const ProductContainer = ({ onScroll, selectedCategory, onProductPress, filterNo
   );
 
   useEffect(() => {
+    setMaterialFilter(null);
+    setSortBy(null);
     loadProducts();
   }, [selectedCategory, getProducts, filterNovios, discoverFilter?.key]);
 
@@ -68,6 +85,14 @@ const ProductContainer = ({ onScroll, selectedCategory, onProductPress, filterNo
     if (width < 1024) return 20;
     return 40;
   };
+
+  const displayedProducts = React.useMemo(() => {
+    let list = [...products];
+    if (materialFilter) list = list.filter((p) => p.material === materialFilter);
+    if (sortBy === "price_asc")  list.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+    if (sortBy === "price_desc") list.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
+    return list;
+  }, [products, materialFilter, sortBy]);
 
   if (loading) {
     return (
@@ -140,22 +165,61 @@ const ProductContainer = ({ onScroll, selectedCategory, onProductPress, filterNo
                   </Text>
                 </View>
                 <Text style={styles.productCount}>
-                  {products.length}{" "}
-                  {products.length === 1 ? "producto" : "productos"}
+                  {displayedProducts.length}{" "}
+                  {displayedProducts.length === 1 ? "producto" : "productos"}
                 </Text>
               </View>
             </View>
           )}
 
+          {/* Filter bar */}
+          {(selectedCategory || discoverFilter || filterNovios) && (
+            <View style={[styles.filterBar, { paddingHorizontal: getPadding() }]}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterBarInner}>
+                {/* Material chips */}
+                {MATERIAL_FILTERS.map((opt) => (
+                  <TouchableOpacity
+                    key={String(opt.value)}
+                    style={[styles.filterChip, materialFilter === opt.value && styles.filterChipActive]}
+                    onPress={() => setMaterialFilter(opt.value)}
+                    activeOpacity={0.8}
+                  >
+                    {opt.value === "oro" && <Text style={[styles.filterChipDot, { color: "#C9A961" }]}>●</Text>}
+                    {opt.value === "plata" && <Text style={[styles.filterChipDot, { color: "#9E9E9E" }]}>●</Text>}
+                    <Text style={[styles.filterChipText, materialFilter === opt.value && styles.filterChipTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+
+                <View style={styles.filterDivider} />
+
+                {/* Sort chips */}
+                {SORT_OPTIONS.map((opt) => (
+                  <TouchableOpacity
+                    key={String(opt.value)}
+                    style={[styles.filterChip, sortBy === opt.value && styles.filterChipActive]}
+                    onPress={() => setSortBy(opt.value)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.filterChipText, sortBy === opt.value && styles.filterChipTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
           {/* Products List */}
-          {products.length > 0 ? (
+          {displayedProducts.length > 0 ? (
             <View
               style={[
                 styles.listContent,
                 { paddingLeft: getPadding(), paddingRight: getPadding() },
               ]}
             >
-              {products.map((item, index) => (
+              {displayedProducts.map((item, index) => (
                 <ProductList
                   key={item._id?.$oid || item.id || `product-${index}`}
                   item={item}
@@ -167,10 +231,14 @@ const ProductContainer = ({ onScroll, selectedCategory, onProductPress, filterNo
             <View style={styles.emptyContainer}>
               <Ionicons name="cube-outline" size={64} color="#ccc" />
               <Text style={styles.emptyText}>
-                {discoverFilter ? `Sin productos en "${discoverFilter.label}"` : "No se encontraron productos"}
+                {materialFilter
+                  ? `Sin productos en ${materialFilter === "oro" ? "ORO" : "PLATA"}`
+                  : discoverFilter ? `Sin productos en "${discoverFilter.label}"` : "No se encontraron productos"}
               </Text>
               <Text style={styles.emptySubtext}>
-                {discoverFilter
+                {materialFilter
+                  ? "Prueba con otro material o quita el filtro."
+                  : discoverFilter
                   ? "Pronto encontrarás joyas en esta colección."
                   : "Prueba seleccionando otra categoría"}
               </Text>
@@ -272,6 +340,49 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     color: "#999",
     marginTop: 8,
+  },
+  filterBar: {
+    backgroundColor: "#ffffff",
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f0f0f0",
+  },
+  filterBarInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
+    backgroundColor: "#ffffff",
+  },
+  filterChipActive: {
+    borderColor: "#1a1a1a",
+    backgroundColor: "#1a1a1a",
+  },
+  filterChipText: {
+    fontSize: 13,
+    color: "#555",
+    fontWeight: "500",
+  },
+  filterChipTextActive: {
+    color: "#ffffff",
+  },
+  filterChipDot: {
+    fontSize: 10,
+    marginRight: 5,
+  },
+  filterDivider: {
+    width: 1,
+    height: 20,
+    backgroundColor: "#e0e0e0",
+    marginHorizontal: 4,
   },
 });
 
