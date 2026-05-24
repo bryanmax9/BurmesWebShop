@@ -371,6 +371,15 @@ export default function SingleProduct({
         }]}>
           <Text style={[styles.title, { fontSize: isMobile ? 24 : 32 }]}>{product.name}</Text>
 
+          {!!product.sku && (
+            <View style={styles.skuRow}>
+              <Text style={styles.skuRowLabel}>SKU</Text>
+              <View style={styles.skuBadge}>
+                <Text style={styles.skuBadgeText}>{product.sku}</Text>
+              </View>
+            </View>
+          )}
+
           <Text style={styles.price}>{formatPrice(product.price)}</Text>
 
           {typeof product.countInStock === "number" && (
@@ -554,33 +563,40 @@ export default function SingleProduct({
         </View>
       </View>
 
-      {related.length > 0 && (
-        <View style={[styles.relatedSection, { paddingHorizontal: hPad }]}>
-          <Text style={styles.relatedTitle}>También te puede gustar</Text>
-          <View style={styles.relatedGrid}>
-            {related.map((item, idx) => (
-              <View
-                key={getId(item) || `r-${idx}`}
-                style={[
-                  styles.relatedCardWrapper,
-                  {
-                    width: isMobile ? "48%" : "23%",
-                    marginRight: isMobile ? "4%" : "2.66%",
-                  },
-                ]}
-              >
-                <ProductCard
-                  name={item.name}
-                  image={item.image}
-                  price={item.price}
-                  countInStock={item.countInStock}
-                  onPress={() => onProductPress?.(item)}
-                />
-              </View>
-            ))}
+      {related.length > 0 && (() => {
+        const cols = isMobile ? 2 : isSmall ? 3 : 4;
+        const gap = isMobile ? 14 : 20;
+        const containerW = Math.max(0, width - hPad * 2);
+        const cardW = (containerW - gap * (cols - 1)) / cols;
+        const visible = related.slice(0, cols);
+        return (
+          <View style={[styles.relatedSection, { paddingHorizontal: hPad }]}>
+            <View style={styles.relatedHeader}>
+              <Text style={styles.relatedKicker}>Explora más</Text>
+              <Text style={[styles.relatedTitle, { fontSize: isMobile ? 22 : 28 }]}>
+                También te puede gustar
+              </Text>
+              <View style={styles.relatedRule} />
+            </View>
+            <View style={[styles.relatedGrid, { gap }]}>
+              {visible.map((item, idx) => (
+                <View
+                  key={getId(item) || `r-${idx}`}
+                  style={{ width: cardW }}
+                >
+                  <ProductCard
+                    name={item.name}
+                    image={item.image}
+                    price={item.price}
+                    countInStock={item.countInStock}
+                    onPress={() => onProductPress?.(item)}
+                  />
+                </View>
+              ))}
+            </View>
           </View>
-        </View>
-      )}
+        );
+      })()}
 
       <View style={styles.footerSpacer} />
       <Footer onNavigate={onNavigate} />
@@ -717,6 +733,35 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     color: "#1a1a1a",
     marginBottom: 20,
+  },
+
+  // ── SKU badge ──
+  skuRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 14,
+  },
+  skuRowLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#999",
+    letterSpacing: 1.5,
+  },
+  skuBadge: {
+    backgroundColor: "#f0ede8",
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: "#e0ddd8",
+  },
+  skuBadgeText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#5a5550",
+    letterSpacing: 0.8,
+    fontFamily: Platform.OS === "web" ? "monospace" : "Courier",
   },
   stockRow: {
     flexDirection: "row",
@@ -857,10 +902,33 @@ const styles = StyleSheet.create({
   customPillTextActive: { color: "#fff" },
 
   // ── Related ──
-  relatedSection: { paddingTop: 48, paddingBottom: 80 },
-  relatedTitle: { fontSize: 18, fontWeight: "700", color: "#111", marginBottom: 20, letterSpacing: 0.3 },
-  relatedGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-start" },
-  relatedCardWrapper: { marginBottom: 20 },
+  relatedSection: { paddingTop: 64, paddingBottom: 80 },
+  relatedHeader: { marginBottom: 28, alignItems: "flex-start" },
+  relatedKicker: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#999",
+    letterSpacing: 2,
+    textTransform: "uppercase",
+    marginBottom: 8,
+  },
+  relatedTitle: {
+    fontWeight: "700",
+    color: "#111",
+    letterSpacing: -0.3,
+    lineHeight: 34,
+  },
+  relatedRule: {
+    height: 2,
+    width: 40,
+    backgroundColor: "#1a1a1a",
+    marginTop: 14,
+  },
+  relatedGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+  },
 
   // ── Misc ──
   center: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24 },
