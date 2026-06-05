@@ -298,7 +298,7 @@ export default function SingleProduct({
               <Image
                 source={currentMedia.src}
                 style={[styles.image, lensPos && { transform: getMagTransform() }]}
-                resizeMode="contain"
+                resizeMode="cover"
               />
             ) : (
               <View style={styles.center}>
