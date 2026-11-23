@@ -47,6 +47,8 @@ function AppRoutes() {
       <Route path="/category/:categoryId" element={<StoreLayout />} />
       <Route path="/coleccion/:filterKey" element={<StoreLayout />} />
       <Route path="/product/:productId" element={<StoreLayout />} />
+      <Route path="/gemas" element={<StoreLayout />} />
+      <Route path="/gema/:gemId" element={<StoreLayout />} />
       <Route path="/" element={<StoreLayout />} />
       <Route path="*" element={<StoreLayout />} />
     </Routes>

@@ -23,6 +23,9 @@ import {
   getDriveImageUrl 
 } from "../services/googleDrive";
 
+import GemstoneFormModal from "./Gemstones/GemstoneFormModal";
+import { GEM_TYPE_BY_KEY, GEM_SHAPE_BY_KEY, formatCarat } from "../assets/data/gemstoneOptions";
+
 const categoriesData = require("../assets/data/categories.json");
 
 const formatDate = (iso) => {
@@ -1005,8 +1008,16 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
 
 export default function AdminListings() {
   const navigate = useNavigate();
-  const { user, isAdmin, signOut, getProducts, createProduct, updateProduct, updateInventory, deleteProduct } = useAuth();
+  const {
+    user, isAdmin, signOut, getProducts, createProduct, updateProduct, updateInventory, deleteProduct,
+    getGemstones, createGemstone, updateGemstone, deleteGemstone,
+  } = useAuth();
   const [products, setProducts] = useState([]);
+  const [gems, setGems] = useState([]);
+  const [gemsLoading, setGemsLoading] = useState(true);
+  const [gemFormVisible, setGemFormVisible] = useState(false);
+  const [editingGem, setEditingGem] = useState(null);
+  const [gemSearch, setGemSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [formVisible, setFormVisible] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -1050,6 +1061,39 @@ export default function AdminListings() {
       });
     return () => { cancelled = true; };
   }, [user, isAdmin, getProducts]);
+
+  useEffect(() => {
+    if (!user || !isAdmin || !getGemstones) return;
+    let cancelled = false;
+    getGemstones()
+      .then((list) => { if (!cancelled) setGems(list || []); })
+      .catch((err) => console.error("Failed to load gemstones:", err))
+      .finally(() => { if (!cancelled) setGemsLoading(false); });
+    return () => { cancelled = true; };
+  }, [user, isAdmin, getGemstones]);
+
+  const reloadGems = async () => setGems((await getGemstones()) || []);
+
+  const handleSaveGem = async (gemId, data) => {
+    if (gemId) await updateGemstone(gemId, data);
+    else await createGemstone(data);
+    await reloadGems();
+  };
+
+  const handleDeleteGem = async (gemId) => {
+    await deleteGemstone(gemId);
+    await reloadGems();
+  };
+
+  const filteredGems = gems.filter((g) => {
+    const q = gemSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (g.name || "").toLowerCase().includes(q) ||
+      (g.sku || "").toLowerCase().includes(q) ||
+      (GEM_TYPE_BY_KEY[g.gemType]?.label || "").toLowerCase().includes(q)
+    );
+  });
 
   const handleSave = async (productId, productData) => {
     if (productId) {
@@ -1154,6 +1198,14 @@ export default function AdminListings() {
           >
             <Text style={[styles.tabBtnText, activeTab === "productos" && styles.tabBtnTextActive]}>
               Productos
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === "gemas" && styles.tabBtnActive]}
+            onPress={() => setActiveTab("gemas")}
+          >
+            <Text style={[styles.tabBtnText, activeTab === "gemas" && styles.tabBtnTextActive]}>
+              Gemas sueltas
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -1276,6 +1328,93 @@ export default function AdminListings() {
                       <Text style={styles.productDate}>
                         {formatDate(product.createdAt)}
                       </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+        </ScrollView>
+      )}
+
+      {/* ── GEMAS SUELTAS TAB ── */}
+      {activeTab === "gemas" && (
+        <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 40 }}>
+          <View style={styles.hero}>
+            <Text style={styles.heroTitle}>Gemas sueltas</Text>
+            <Text style={styles.heroSubtitle}>
+              Publica gemas sueltas con fotos, videos y vista 360°. Aparecen en la sección “Gemas sueltas” de la tienda.
+            </Text>
+          </View>
+
+          <View style={styles.actionsBar}>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Buscar por título, SKU o tipo…"
+              placeholderTextColor="#8a8a8a"
+              value={gemSearch}
+              onChangeText={setGemSearch}
+            />
+            <TouchableOpacity
+              style={styles.createBtn}
+              onPress={() => { setEditingGem(null); setGemFormVisible(true); }}
+            >
+              <Text style={styles.createBtnText}>+ Crear gema</Text>
+            </TouchableOpacity>
+          </View>
+
+          {gemsLoading ? (
+            <View style={styles.loaderWrap}>
+              <ActivityIndicator size="large" color="#1a1a1a" />
+              <Text style={styles.loaderText}>Cargando gemas…</Text>
+            </View>
+          ) : filteredGems.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyText}>{gems.length === 0 ? "Aún no hay gemas" : "No se encontraron gemas"}</Text>
+              <Text style={styles.emptySubtext}>
+                {gems.length === 0 ? "Crea la primera gema suelta para empezar." : "Prueba con otro término de búsqueda."}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.productsGrid}>
+              {filteredGems.map((g) => {
+                const imgSrc = toImageSource(g.image);
+                const status = g.inventoryStatus || "available";
+                return (
+                  <TouchableOpacity
+                    key={g.id}
+                    style={styles.productCard}
+                    onPress={() => { setEditingGem(g); setGemFormVisible(true); }}
+                  >
+                    <View style={styles.productImageContainer}>
+                      {imgSrc ? (
+                        <Image source={imgSrc} style={styles.productImage} resizeMode="cover" />
+                      ) : (
+                        <View style={styles.productImagePlaceholder}>
+                          <Text style={styles.productImagePlaceholderText}>💎</Text>
+                        </View>
+                      )}
+                      {g.spinFrames?.length > 0 && (
+                        <View style={styles.featuredBadge}><Text style={styles.featuredBadgeText}>360°</Text></View>
+                      )}
+                    </View>
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName} numberOfLines={2}>{g.name || "—"}</Text>
+                      <Text style={styles.productBrand} numberOfLines={1}>
+                        {[GEM_TYPE_BY_KEY[g.gemType]?.label, GEM_SHAPE_BY_KEY[g.shape]?.label, g.caratWeight != null ? `${formatCarat(g.caratWeight)} ct` : null].filter(Boolean).join(" · ")}
+                      </Text>
+                      {g.price != null && (
+                        <Text style={styles.productPrice}>
+                          ${Number(g.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </Text>
+                      )}
+                      {g.sku && (
+                        <View style={styles.skuBadge}><Text style={styles.skuBadgeText}>{g.sku}</Text></View>
+                      )}
+                      <Text style={[styles.productStock, { color: INV_STATUS_COLORS[status], fontWeight: "700" }]}>
+                        {INV_STATUS_LABELS[status]} · Stock: {g.countInStock ?? 0}
+                      </Text>
+                      <Text style={styles.productDate}>{formatDate(g.createdAt)}</Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -1610,6 +1749,16 @@ export default function AdminListings() {
         }}
         onSave={handleSave}
         onDelete={handleDelete}
+      />
+      <GemstoneFormModal
+        gem={editingGem}
+        visible={gemFormVisible}
+        onClose={() => {
+          setGemFormVisible(false);
+          setEditingGem(null);
+        }}
+        onSave={handleSaveGem}
+        onDelete={handleDeleteGem}
       />
     </View>
   );

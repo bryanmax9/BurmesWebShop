@@ -19,6 +19,7 @@ const USERS_COLLECTION = "users";
 const ORDERS_COLLECTION = "orders";
 const REQUESTS_COLLECTION = "requests";
 const PRODUCTS_COLLECTION = "products";
+const GEMSTONES_COLLECTION = "gemstones";
 const ROLE_CLIENT = "client";
 const ROLE_ADMIN = "admin";
 
@@ -237,7 +238,11 @@ export function AuthProvider({ children }) {
         const productId = i.productId || i.id;
         if (!productId) continue;
         
-        const productRef = doc(db, PRODUCTS_COLLECTION, String(productId));
+        const productRef = doc(
+          db,
+          i.collection === GEMSTONES_COLLECTION ? GEMSTONES_COLLECTION : PRODUCTS_COLLECTION,
+          String(productId)
+        );
         const pSnap = await tx.get(productRef);
         const p = pSnap.data() || {};
         
@@ -256,6 +261,7 @@ export function AuthProvider({ children }) {
         const imageUrl = typeof i.image === "string" && i.image.trim() ? i.image.trim() : null;
         itemsWithVerifiedPrices.push({
           productId: productId,
+          collection: i.collection === GEMSTONES_COLLECTION ? GEMSTONES_COLLECTION : null,
           productName: p.name || i.productName || i.name,
           quantity: Math.max(1, Number(i.quantity ?? 1) || 1),
           image: p.image || imageUrl,
@@ -478,6 +484,84 @@ export function AuthProvider({ children }) {
     // This keeps the deletion logic together with the upload logic
   };
 
+  // ── Loose gemstones (separate Firestore collection) ──────────────────────
+  const normalizeGemstone = (d) => {
+    const data = d.data() || {};
+    const toThumb = (u) => getDriveImageUrl(u) || null;
+    const images = (Array.isArray(data.images) ? data.images : []).map(toThumb).filter(Boolean);
+    return {
+      id: d.id,
+      ...data,
+      image: images[0] || (data.image ? toThumb(data.image) : null),
+      images,
+      spinFrames: (Array.isArray(data.spinFrames) ? data.spinFrames : []).map(toThumb).filter(Boolean),
+    };
+  };
+
+  const GEM_FIELDS = [
+    "name", "sku", "description", "gemType", "colors", "shape", "caratWeight", "price",
+    "treatment", "certified", "certLab", "origin", "length", "width", "depth",
+    "countInStock", "inventoryStatus", "isFeatured",
+    "images", "driveFileIds", "videos", "videoFileIds", "spinFrames", "spinFileIds",
+  ];
+
+  const pickGemFields = (gemData) => {
+    const out = {};
+    GEM_FIELDS.forEach((k) => { out[k] = gemData[k] === undefined ? null : gemData[k]; });
+    ["images", "driveFileIds", "videos", "videoFileIds", "spinFrames", "spinFileIds", "colors"].forEach((k) => {
+      if (!Array.isArray(out[k])) out[k] = [];
+    });
+    out.image = out.images[0] || null;
+    return out;
+  };
+
+  const getGemstones = async () => {
+    if (!db) return [];
+    const snapshot = await getDocs(collection(db, GEMSTONES_COLLECTION));
+    return snapshot.docs
+      .map(normalizeGemstone)
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  };
+
+  const getGemstone = async (gemId) => {
+    if (!db || !gemId) return null;
+    const snap = await getDoc(doc(db, GEMSTONES_COLLECTION, String(gemId)));
+    return snap.exists() ? normalizeGemstone(snap) : null;
+  };
+
+  const createGemstone = async (gemData) => {
+    if (!db || !firebaseUser) throw new Error("Not authenticated");
+    const now = new Date().toISOString();
+    const ref = await addDoc(collection(db, GEMSTONES_COLLECTION), {
+      ...pickGemFields(gemData),
+      createdAt: now,
+      updatedAt: now,
+    });
+    return ref.id;
+  };
+
+  const updateGemstone = async (gemId, gemData) => {
+    if (!db || !firebaseUser) throw new Error("Not authenticated");
+    await updateDoc(doc(db, GEMSTONES_COLLECTION, gemId), {
+      ...pickGemFields(gemData),
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const setGemstoneStatus = async (gemId, inventoryStatus) => {
+    if (!db || !firebaseUser) throw new Error("Not authenticated");
+    await updateDoc(doc(db, GEMSTONES_COLLECTION, gemId), {
+      inventoryStatus,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const deleteGemstone = async (gemId) => {
+    if (!db || !firebaseUser) throw new Error("Not authenticated");
+    // Drive files are removed by the admin screen (same pattern as products).
+    await deleteDoc(doc(db, GEMSTONES_COLLECTION, gemId));
+  };
+
   const signOut = async () => {
     if (auth) await firebaseSignOut(auth);
     setUserDoc(null);
@@ -554,6 +638,12 @@ export function AuthProvider({ children }) {
     updateProduct,
     updateInventory,
     deleteProduct,
+    getGemstones,
+    getGemstone,
+    createGemstone,
+    updateGemstone,
+    setGemstoneStatus,
+    deleteGemstone,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

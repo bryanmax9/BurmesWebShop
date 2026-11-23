@@ -4,6 +4,8 @@ import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import ProductContainer from "./Products/ProductContainer";
 import SingleProduct from "./Products/SingleProduct";
+import GemstoneCollection from "./Gemstones/GemstoneCollection";
+import GemstoneDetail from "./Gemstones/GemstoneDetail";
 import LandingPage from "./LandingPage";
 import Collections from "./Collections";
 import MadeForYou from "./MadeForYou";
@@ -26,16 +28,20 @@ Text.defaultProps.style = {
 export default function StoreLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { categoryId, productId, filterKey } = useParams();
-  const { user, isAdmin, signOut, getCart, profileNeedsCompletion, getProducts } = useAuth();
+  const { categoryId, productId, filterKey, gemId } = useParams();
+  const { user, isAdmin, signOut, getCart, profileNeedsCompletion, getProducts, getGemstone } = useAuth();
   const cartCount = !isAdmin && user ? (getCart() || []).length : 0;
   const showCart = !!user && !profileNeedsCompletion && !isAdmin;
   const [scrollY, setScrollY] = useState(0);
   const [resolvedProduct, setResolvedProduct] = useState(null);
   const [productLoading, setProductLoading] = useState(false);
+  const [resolvedGem, setResolvedGem] = useState(null);
+  const [gemLoading, setGemLoading] = useState(false);
 
   const pathname = location.pathname || "/";
   const productFromState = location.state?.product;
+  const gemFromState = location.state?.gem;
+  const gemTypeParam = new URLSearchParams(location.search || "").get("tipo");
 
   const categories = useMemo(() => {
     return (categoriesData || []).map((cat) => ({
@@ -91,6 +97,18 @@ export default function StoreLayout() {
   }, [productId, productFromState, getProducts]);
 
   useEffect(() => {
+    if (!gemId) { setResolvedGem(null); return undefined; }
+    if (gemFromState && gemFromState.id === gemId) { setResolvedGem(gemFromState); return undefined; }
+    let alive = true;
+    setGemLoading(true);
+    getGemstone(gemId)
+      .then((g) => alive && setResolvedGem(g))
+      .catch(() => alive && setResolvedGem(null))
+      .finally(() => alive && setGemLoading(false));
+    return () => { alive = false; };
+  }, [gemId, gemFromState, getGemstone]);
+
+  useEffect(() => {
     if (typeof document !== "undefined") {
       const playfairLink = document.createElement("link");
       playfairLink.href =
@@ -127,6 +145,9 @@ export default function StoreLayout() {
     } else if (route === "made-for-you") {
       navigate("/made-for-you", { replace: false });
       scrollTop();
+    } else if (route === "gemas") {
+      navigate("/gemas", { replace: false });
+      scrollTop();
     } else if (route === "libro-reclamaciones") {
       navigate("/libro-reclamaciones", { replace: false });
       scrollTop();
@@ -157,6 +178,11 @@ export default function StoreLayout() {
     scrollTop();
   };
 
+  const handleGemSelect = (gem) => {
+    if (gem?.id) navigate(`/gema/${gem.id}`, { state: { gem }, replace: false });
+    scrollTop();
+  };
+
   const handleBackFromProduct = () => {
     navigate(-1);
     scrollTop();
@@ -174,6 +200,8 @@ export default function StoreLayout() {
 
   const showSingleProduct = pathname.startsWith("/product/") && productId != null;
   const showProducts = pathname.startsWith("/category/") && selectedCategory != null;
+  const showGemstones = pathname === "/gemas";
+  const showGemDetail = pathname.startsWith("/gema/") && !!gemId;
   const showCollections = pathname === "/collections";
   const showMadeForYou = pathname === "/made-for-you";
   const showLibroReclamaciones  = pathname === "/libro-reclamaciones";
@@ -183,16 +211,20 @@ export default function StoreLayout() {
   const seoTitle = useMemo(() => {
     if (showSingleProduct && currentProduct) return currentProduct.name;
     if (showProducts && selectedCategory) return selectedCategory.name;
+    if (showGemDetail && resolvedGem) return resolvedGem.name;
+    if (showGemstones) return "Gemas sueltas";
     if (showCollections) return "Collections";
     if (showMadeForYou) return "Personalizado";
     return "Inicio";
-  }, [showSingleProduct, currentProduct, showProducts, selectedCategory, showCollections, showMadeForYou]);
+  }, [showSingleProduct, currentProduct, showProducts, selectedCategory, showCollections, showMadeForYou, showGemDetail, resolvedGem, showGemstones]);
 
   const seoDescription = useMemo(() => {
     if (showSingleProduct && currentProduct) return currentProduct.description;
+    if (showGemDetail && resolvedGem) return resolvedGem.description || `${resolvedGem.name} — gema suelta en Burmes & Co.`;
+    if (showGemstones) return "Gemas sueltas clasificadas y fotografiadas individualmente. Compra la piedra o crea una joya a medida.";
     if (showProducts && selectedCategory) return `Descubre nuestra colección de ${selectedCategory.name}.`;
     return "Burmes & Co. | Joyería fina, relojes y accesorios de lujo.";
-  }, [showSingleProduct, currentProduct, showProducts, selectedCategory]);
+  }, [showSingleProduct, currentProduct, showProducts, selectedCategory, showGemDetail, resolvedGem, showGemstones]);
 
   useSEO({
     title: seoTitle,
@@ -213,7 +245,27 @@ export default function StoreLayout() {
         onSignOut={signOut}
         navigate={navigate}
       />
-      {showSingleProduct ? (
+      {showGemstones ? (
+        <GemstoneCollection
+          onScroll={setScrollY}
+          onGemPress={handleGemSelect}
+          onNavigate={handleNavigate}
+          initialType={gemTypeParam}
+        />
+      ) : showGemDetail ? (
+        gemLoading ? (
+          <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+            <Text style={{ fontFamily: "'Playfair Display', serif" }}>Cargando...</Text>
+          </View>
+        ) : resolvedGem ? (
+          <GemstoneDetail gem={resolvedGem} onBack={() => navigate("/gemas")} navigate={navigate} onNavigate={handleNavigate} />
+        ) : (
+          <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+            <Text style={{ fontFamily: "'Playfair Display', serif" }}>Gema no encontrada.</Text>
+            <Text onPress={() => navigate("/gemas")} style={{ marginTop: 8, textDecorationLine: "underline" }}>Ver gemas sueltas</Text>
+          </View>
+        )
+      ) : showSingleProduct ? (
         productLoading ? (
           <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
             <Text style={{ fontFamily: "'Playfair Display', serif" }}>Cargando...</Text>

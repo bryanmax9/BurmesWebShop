@@ -41,12 +41,6 @@ const JOYAS_DISCOVER = [
   { key: "letras",  label: "COLECCIÓN DE LETRAS" },
 ];
 
-const JOYAS_GEMAS = [
-  { key: "gemas_diamantes",  label: "DIAMANTES" },
-  { key: "gemas_color",      label: "GEMAS DE COLOR" },
-  { key: "gemas_nacimiento", label: "GEMAS DE NACIMIENTO" },
-];
-
 const COMPROMISO_ELLA = [
   { key: "compromiso-ella-promesa",    label: "ANILLOS DE PROMESA" },
   { key: "compromiso-ella-anillos",    label: "ANILLO DE COMPROMISO" },
@@ -88,10 +82,6 @@ const Header = ({
   const [activeGender, setActiveGender] = useState(null);
   const joyasMenuAnim   = useState(new Animated.Value(0))[0];
   const joyasCloseTimer = useRef(null);
-
-  const [gemasMenuOpen, setGemasMenuOpen] = useState(false);
-  const gemasMenuAnim   = useState(new Animated.Value(0))[0];
-  const gemasCloseTimer = useRef(null);
 
   const [compromisMenuOpen, setCompromisMenuOpen] = useState(false);
   const compromisMenuAnim   = useState(new Animated.Value(0))[0];
@@ -216,30 +206,12 @@ const Header = ({
 
   const openJoyasMenu = () => {
     if (joyasCloseTimer.current) clearTimeout(joyasCloseTimer.current);
-    setGemasMenuOpen(false);
+    
     setCompromisMenuOpen(false);
     setJoyasMenuOpen(true);
   };
   const scheduleCloseJoyasMenu = () => {
     joyasCloseTimer.current = setTimeout(() => { setJoyasMenuOpen(false); setActiveGender(null); }, 150);
-  };
-
-  useEffect(() => {
-    Animated.timing(gemasMenuAnim, {
-      toValue: gemasMenuOpen ? 1 : 0,
-      duration: 220,
-      useNativeDriver: true,
-    }).start();
-  }, [gemasMenuOpen]);
-
-  const openGemasMenu = () => {
-    if (gemasCloseTimer.current) clearTimeout(gemasCloseTimer.current);
-    setJoyasMenuOpen(false);
-    setCompromisMenuOpen(false);
-    setGemasMenuOpen(true);
-  };
-  const scheduleCloseGemasMenu = () => {
-    gemasCloseTimer.current = setTimeout(() => setGemasMenuOpen(false), 150);
   };
 
   useEffect(() => {
@@ -253,7 +225,7 @@ const Header = ({
   const openCompromisMenu = () => {
     if (compromisCloseTimer.current) clearTimeout(compromisCloseTimer.current);
     setJoyasMenuOpen(false);
-    setGemasMenuOpen(false);
+    
     setCompromisMenuOpen(true);
   };
   const scheduleCloseCompromisMenu = () => {
@@ -283,7 +255,7 @@ const Header = ({
     return minOpacity + (scrollY / maxScroll) * (maxOpacity - minOpacity);
   };
 
-  const isSmallScreen = windowDimensions.width < 768;
+  const isSmallScreen = windowDimensions.width < 900;
 
   const getContainerPadding = () => {
     if (windowDimensions.width < 600) return 20;
@@ -366,20 +338,6 @@ const Header = ({
                   </TouchableOpacity>
                 );
               }
-              if (item.id === "gemas") {
-                return (
-                  <TouchableOpacity
-                    key={item.id}
-                    onMouseEnter={openGemasMenu}
-                    onMouseLeave={scheduleCloseGemasMenu}
-                    onPress={openGemasMenu}
-                  >
-                    <Text style={[styles.navItem, gemasMenuOpen && styles.navItemActive]}>
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              }
               if (item.id === "engagement") {
                 return (
                   <TouchableOpacity
@@ -397,7 +355,7 @@ const Header = ({
               return (
                 <TouchableOpacity
                   key={item.id || index}
-                  onPress={() => { setJoyasMenuOpen(false); setGemasMenuOpen(false); onNavigate && onNavigate(item.route); }}
+                  onPress={() => { setJoyasMenuOpen(false);  onNavigate && onNavigate(item.route); }}
                 >
                   <Text style={styles.navItem}>{item.label}</Text>
                 </TouchableOpacity>
@@ -715,35 +673,6 @@ const Header = ({
             </View>
           </Animated.View>
         </>
-      )}
-
-      {/* Gemas Megamenu */}
-      {gemasMenuOpen && !isSmallScreen && (
-        <Animated.View
-          style={[
-            styles.joyasMenu,
-            {
-              opacity: gemasMenuAnim,
-              transform: [{ translateY: gemasMenuAnim.interpolate({ inputRange: [0,1], outputRange: [-12,0] }) }],
-            },
-          ]}
-          onMouseEnter={openGemasMenu}
-          onMouseLeave={scheduleCloseGemasMenu}
-        >
-          <View style={[styles.joyasMenuInner, { gap: 40 }]}>
-            <View style={styles.joyasMenuLinks}>
-              <Text style={styles.joyasMenuColHeader}>TIPO DE GEMA</Text>
-              {JOYAS_GEMAS.map((item) => (
-                <TouchableOpacity
-                  key={item.key}
-                  onPress={() => { setGemasMenuOpen(false); if (navigate) navigate(`/coleccion/${item.key}`); }}
-                >
-                  <Text style={styles.joyasMenuLink}>{item.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        </Animated.View>
       )}
 
       {/* Compromiso Megamenu */}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { View, StyleSheet, ScrollView, Dimensions, Text } from "react-native";
 import HeroSection from "./LandingPage/HeroSection";
 import CategoriesSection from "./LandingPage/CategoriesSection";
+import GemstonesBanner from "./LandingPage/GemstonesBanner";
 import MostPopularSection from "./LandingPage/MostPopularSection";
 import DiscoverMoreSection from "./LandingPage/DiscoverMoreSection";
 import FromBurmesSection from "./LandingPage/FromBurmesSection";
@@ -72,6 +73,7 @@ const LandingPage = ({ onCategorySelect, onShopCollections, onMadeForYou, onNavi
         categories={categories}
         onCategorySelect={handleCategoryPress}
       />
+      <GemstonesBanner />
       <MostPopularSection onProductPress={onProductPress} />
       <DiscoverMoreSection onDiscoverMore={onMadeForYou} />
       <FromBurmesSection onShopNew={onShopCollections} />

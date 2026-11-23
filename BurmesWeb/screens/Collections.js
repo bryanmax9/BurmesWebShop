@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { View, StyleSheet, Text, ScrollView, Dimensions } from "react-native";
 import CategoriesSection from "./LandingPage/CategoriesSection";
+import GemstonesBanner from "./LandingPage/GemstonesBanner";
 import Footer from "../Shared/Footer";
 
 const categoriesData = require("../assets/data/categories.json");
@@ -69,6 +70,7 @@ const Collections = ({ onCategorySelect, onNavigate }) => {
         categories={categories}
         onCategorySelect={handleCategoryPress}
       />
+      <GemstonesBanner />
       <Footer onNavigate={onNavigate} />
     </ScrollView>
   );

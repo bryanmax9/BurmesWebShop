@@ -1,0 +1,550 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  TextInput,
+  Platform,
+  Image,
+  Modal,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
+import { uploadImageToDrive, deleteFileFromDrive, extractDriveFileId } from "../../services/googleDrive";
+import { buildSpinFromVideo } from "../../services/gemSpin";
+import {
+  GEM_TYPES,
+  GEM_COLORS,
+  GEM_SHAPES,
+  GEM_TREATMENTS,
+  GEM_ORIGINS,
+  INVENTORY_STATUSES,
+  buildGemTitle,
+} from "../../assets/data/gemstoneOptions";
+
+const MAX_IMAGES = 6;
+const MAX_VIDEOS = 3;
+const SKU_REGEX = /^[A-Z]{3}-\d{5}$/;
+
+const alertMsg = (msg) => {
+  if (typeof window !== "undefined" && window.alert) window.alert(msg);
+};
+
+const toNum = (v) => {
+  const t = String(v ?? "").trim().replace(",", ".");
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : NaN;
+};
+
+const pickFile = (accept) =>
+  new Promise((resolve) => {
+    if (Platform.OS !== "web" || typeof document === "undefined") {
+      alertMsg("La subida de archivos solo está disponible en la web.");
+      return resolve(null);
+    }
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.onchange = (e) => resolve(e.target.files?.[0] || null);
+    input.click();
+  });
+
+function Pills({ options, value, onChange, multi = false, disabled }) {
+  const isOn = (k) => (multi ? (value || []).includes(k) : value === k);
+  return (
+    <View style={s.pillRow}>
+      {options.map((o) => (
+        <TouchableOpacity
+          key={o.key}
+          disabled={disabled}
+          style={[s.pill, isOn(o.key) && s.pillOn]}
+          onPress={() => {
+            if (multi) {
+              const cur = value || [];
+              onChange(cur.includes(o.key) ? cur.filter((x) => x !== o.key) : [...cur, o.key]);
+            } else {
+              onChange(value === o.key ? null : o.key);
+            }
+          }}
+        >
+          <Text style={[s.pillText, isOn(o.key) && s.pillTextOn]}>
+            {isOn(o.key) && multi ? "✓ " : ""}
+            {o.label}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+const Field = ({ label, hint, children }) => (
+  <View style={s.field}>
+    <Text style={s.label}>{label}</Text>
+    {!!hint && <Text style={s.hint}>{hint}</Text>}
+    {children}
+  </View>
+);
+
+export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDelete }) {
+  const { width: winW, height: winH } = useWindowDimensions();
+  const narrow = winW < 600;
+  const [name, setName] = useState("");
+  const [sku, setSku] = useState("GEM-");
+  const [description, setDescription] = useState("");
+  const [gemType, setGemType] = useState(null);
+  const [colors, setColors] = useState([]);
+  const [shape, setShape] = useState(null);
+  const [caratWeight, setCaratWeight] = useState("");
+  const [price, setPrice] = useState("");
+  const [treatment, setTreatment] = useState(null);
+  const [certified, setCertified] = useState(false);
+  const [certLab, setCertLab] = useState("");
+  const [origin, setOrigin] = useState(null);
+  const [length, setLength] = useState("");
+  const [width, setWidth] = useState("");
+  const [depth, setDepth] = useState("");
+  const [countInStock, setCountInStock] = useState("1");
+  const [inventoryStatus, setInventoryStatus] = useState("available");
+  const [isFeatured, setIsFeatured] = useState(false);
+
+  const [images, setImages] = useState([]); // [{ imageUrl, driveFileId }]
+  const [videos, setVideos] = useState([]); // [{ videoUrl, driveFileId, fileName }]
+  const [spin, setSpin] = useState([]); // [{ imageUrl, fileId }]
+
+  const [busy, setBusy] = useState(null); // text describing the running upload
+  const [progress, setProgress] = useState(0);
+  const [saving, setSaving] = useState(false);
+  // Drive files the admin removed/replaced; deleted only after a successful save.
+  const pendingDeletes = useRef([]);
+
+  useEffect(() => {
+    pendingDeletes.current = [];
+    setBusy(null);
+    setProgress(0);
+    setSaving(false);
+    if (gem) {
+      setName(gem.name || "");
+      setSku(gem.sku || "GEM-");
+      setDescription(gem.description || "");
+      setGemType(gem.gemType || null);
+      setColors(gem.colors || []);
+      setShape(gem.shape || null);
+      setCaratWeight(gem.caratWeight != null ? String(gem.caratWeight) : "");
+      setPrice(gem.price != null ? String(gem.price) : "");
+      setTreatment(gem.treatment || null);
+      setCertified(gem.certified === true);
+      setCertLab(gem.certLab || "");
+      setOrigin(gem.origin || null);
+      setLength(gem.length != null ? String(gem.length) : "");
+      setWidth(gem.width != null ? String(gem.width) : "");
+      setDepth(gem.depth != null ? String(gem.depth) : "");
+      setCountInStock(gem.countInStock != null ? String(gem.countInStock) : "1");
+      setInventoryStatus(gem.inventoryStatus || "available");
+      setIsFeatured(gem.isFeatured === true);
+
+      // Raw (un-normalized) values are what we persist, so read them from the doc.
+      const urls = gem.rawImages || gem.images || [];
+      const ids = gem.driveFileIds || [];
+      setImages(urls.map((u, i) => ({ imageUrl: u, driveFileId: ids[i] || extractDriveFileId(u) })));
+      const vUrls = gem.videos || [];
+      const vIds = gem.videoFileIds || [];
+      setVideos(vUrls.map((u, i) => ({ videoUrl: u, driveFileId: vIds[i] || null, fileName: `Video ${i + 1}` })));
+      const sUrls = gem.rawSpinFrames || gem.spinFrames || [];
+      const sIds = gem.spinFileIds || [];
+      setSpin(sUrls.map((u, i) => ({ imageUrl: u, fileId: sIds[i] || extractDriveFileId(u) })));
+    } else {
+      setName(""); setSku("GEM-"); setDescription(""); setGemType(null); setColors([]);
+      setShape(null); setCaratWeight(""); setPrice(""); setTreatment(null); setCertified(false);
+      setCertLab(""); setOrigin(null); setLength(""); setWidth(""); setDepth("");
+      setCountInStock("1"); setInventoryStatus("available"); setIsFeatured(false);
+      setImages([]); setVideos([]); setSpin([]);
+    }
+  }, [gem, visible]);
+
+  const locked = saving || !!busy;
+
+  const run = async (label, fn) => {
+    setBusy(label);
+    setProgress(0);
+    try {
+      await fn();
+    } catch (err) {
+      alertMsg(`Error: ${err?.message || "No se pudo subir el archivo."}`);
+    } finally {
+      setBusy(null);
+      setProgress(0);
+    }
+  };
+
+  const addImage = async () => {
+    if (images.length >= MAX_IMAGES) return;
+    const file = await pickFile("image/*");
+    if (!file) return;
+    await run("Subiendo imagen…", async () => {
+      const r = await uploadImageToDrive(file, setProgress);
+      setImages((prev) => [...prev, { imageUrl: r.imageUrl, driveFileId: r.fileId }]);
+    });
+  };
+
+  const removeImage = (idx) => {
+    const it = images[idx];
+    if (it?.driveFileId) pendingDeletes.current.push(it.driveFileId);
+    setImages((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const makeCover = (idx) =>
+    setImages((prev) => [prev[idx], ...prev.filter((_, i) => i !== idx)]);
+
+  const addVideo = async () => {
+    if (videos.length >= MAX_VIDEOS) return;
+    const file = await pickFile("video/*");
+    if (!file) return;
+    await run("Subiendo video…", async () => {
+      const r = await uploadImageToDrive(file, setProgress);
+      setVideos((prev) => [
+        ...prev,
+        { videoUrl: `https://drive.google.com/file/d/${r.fileId}/preview`, driveFileId: r.fileId, fileName: file.name },
+      ]);
+    });
+  };
+
+  const removeVideo = (idx) => {
+    const it = videos[idx];
+    if (it?.driveFileId) pendingDeletes.current.push(it.driveFileId);
+    setVideos((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const addSpin = async () => {
+    const file = await pickFile("video/*");
+    if (!file) return;
+    await run("Generando vista 360°…", async () => {
+      const frames = await buildSpinFromVideo(file, (p, phase) => {
+        setProgress(p);
+        setBusy(phase === "extract" ? "Extrayendo cuadros del video…" : "Subiendo cuadros 360°…");
+      });
+      // Replace any previous spin only once the new one is fully uploaded.
+      spin.forEach((f) => f.fileId && pendingDeletes.current.push(f.fileId));
+      setSpin(frames.map((f) => ({ imageUrl: f.imageUrl, fileId: f.fileId })));
+    });
+  };
+
+  const removeSpin = () => {
+    spin.forEach((f) => f.fileId && pendingDeletes.current.push(f.fileId));
+    setSpin([]);
+  };
+
+  const flushDeletes = async () => {
+    const ids = pendingDeletes.current;
+    pendingDeletes.current = [];
+    await Promise.all(ids.map((id) => deleteFileFromDrive(id).catch((e) => console.warn("Drive delete failed", e))));
+  };
+
+  const handleSave = async () => {
+    if (!gemType) return alertMsg("Selecciona el tipo de gema.");
+    const carat = toNum(caratWeight);
+    if (carat == null || Number.isNaN(carat) || carat <= 0) return alertMsg("Ingresa un peso en quilates válido.");
+    const priceN = toNum(price);
+    if (Number.isNaN(priceN)) return alertMsg("El precio no es válido.");
+    const dims = { length: toNum(length), width: toNum(width), depth: toNum(depth) };
+    if (Object.values(dims).some((v) => Number.isNaN(v))) return alertMsg("Las medidas deben ser números.");
+    const skuValue = sku.trim().toUpperCase();
+    if (!SKU_REGEX.test(skuValue)) return alertMsg("El SKU debe tener el formato AAA-12345 (ej. GEM-00001).");
+    if (images.length === 0) return alertMsg("Sube al menos 1 imagen. Las fotos son obligatorias para publicar.");
+    const stock = toNum(countInStock);
+    if (stock == null || Number.isNaN(stock) || stock < 0) return alertMsg("El stock no es válido.");
+
+    setSaving(true);
+    try {
+      const data = {
+        name: name.trim() || buildGemTitle({ caratWeight: carat, gemType, colors }),
+        sku: skuValue,
+        description: description.trim() || null,
+        gemType,
+        colors,
+        shape,
+        caratWeight: carat,
+        price: priceN,
+        treatment,
+        certified,
+        certLab: certified ? certLab.trim() || null : null,
+        origin,
+        ...dims,
+        countInStock: Math.floor(stock),
+        inventoryStatus,
+        isFeatured,
+        images: images.map((x) => x.imageUrl),
+        driveFileIds: images.map((x) => x.driveFileId).filter(Boolean),
+        videos: videos.map((x) => x.videoUrl),
+        videoFileIds: videos.map((x) => x.driveFileId).filter(Boolean),
+        spinFrames: spin.map((x) => x.imageUrl),
+        spinFileIds: spin.map((x) => x.fileId).filter(Boolean),
+      };
+      await onSave(gem?.id || null, data);
+      await flushDeletes();
+      onClose();
+    } catch (err) {
+      alertMsg(err?.message || "No se pudo guardar la gema.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (typeof window !== "undefined" && window.confirm &&
+        !window.confirm("¿Eliminar esta gema? También se eliminarán sus archivos de Google Drive.")) return;
+    try {
+      const ids = [
+        ...(gem.driveFileIds || []),
+        ...(gem.videoFileIds || []),
+        ...(gem.spinFileIds || []),
+      ];
+      await Promise.all(ids.map((id) => deleteFileFromDrive(id).catch(() => {})));
+      await onDelete(gem.id);
+      onClose();
+    } catch (err) {
+      alertMsg(err?.message || "No se pudo eliminar la gema.");
+    }
+  };
+
+  const dimInput = (label, v, set) => (
+    <View style={{ flex: 1, minWidth: 100 }}>
+      <Text style={s.subLabel}>{label} (mm)</Text>
+      <TextInput style={s.input} value={v} onChangeText={set} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#bbb" editable={!locked} />
+    </View>
+  );
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={[s.overlay, narrow && { padding: 8 }]} onPress={onClose}>
+        <Pressable style={s.modal} onPress={(e) => e.stopPropagation()}>
+          <View style={s.header}>
+            <Text style={s.title}>{gem ? "Editar gema suelta" : "Crear gema suelta"}</Text>
+            <TouchableOpacity onPress={onClose}><Text style={s.close}>✕</Text></TouchableOpacity>
+          </View>
+
+          <ScrollView style={{ maxHeight: Math.max(280, Math.min(620, winH * 0.92 - 90)) }} showsVerticalScrollIndicator={false}>
+            <Field label="Tipo de gema *">
+              <Pills options={GEM_TYPES} value={gemType} onChange={setGemType} disabled={locked} />
+            </Field>
+
+            <Field label="Color (selección múltiple)">
+              <Pills options={GEM_COLORS} value={colors} onChange={setColors} multi disabled={locked} />
+            </Field>
+
+            <Field label="Forma">
+              <Pills options={GEM_SHAPES} value={shape} onChange={setShape} disabled={locked} />
+            </Field>
+
+            <View style={[s.field, { flexDirection: "row", flexWrap: "wrap", gap: 12 }]}>
+              <View style={{ flex: 1, minWidth: 100 }}>
+                <Text style={s.label}>Quilates (ct) *</Text>
+                <TextInput style={s.input} value={caratWeight} onChangeText={setCaratWeight} keyboardType="decimal-pad" placeholder="2.58" placeholderTextColor="#bbb" editable={!locked} />
+              </View>
+              <View style={{ flex: 1, minWidth: 100 }}>
+                <Text style={s.label}>Precio (USD)</Text>
+                <TextInput style={s.input} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="3870" placeholderTextColor="#bbb" editable={!locked} />
+              </View>
+              <View style={{ flex: 1, minWidth: 100 }}>
+                <Text style={s.label}>Stock</Text>
+                <TextInput style={s.input} value={countInStock} onChangeText={setCountInStock} keyboardType="number-pad" editable={!locked} />
+              </View>
+            </View>
+
+            <Field label="Título" hint="Si lo dejas vacío se genera solo (ej. “2.58 quilates Zafiro Durazno”).">
+              <TextInput style={s.input} value={name} onChangeText={setName} placeholder={buildGemTitle({ caratWeight, gemType, colors }) || "2.58 quilates Zafiro Durazno"} placeholderTextColor="#bbb" editable={!locked} />
+            </Field>
+
+            <Field label="SKU *" hint="Formato: 3 letras + guión + 5 dígitos (ej. GEM-00001)">
+              <TextInput
+                style={[s.input, s.mono]}
+                value={sku}
+                onChangeText={(v) => setSku(v.toUpperCase().replace(/[^A-Z0-9-]/g, ""))}
+                maxLength={9}
+                editable={!locked}
+              />
+            </Field>
+
+            <Field label="Tratamiento">
+              <Pills options={GEM_TREATMENTS} value={treatment} onChange={setTreatment} disabled={locked} />
+            </Field>
+
+            <Field label="Gema certificada">
+              <Pills
+                options={[{ key: "yes", label: "SÍ" }, { key: "no", label: "NO" }]}
+                value={certified ? "yes" : "no"}
+                onChange={(k) => setCertified(k === "yes")}
+                disabled={locked}
+              />
+              {certified && (
+                <TextInput style={[s.input, { marginTop: 10 }]} value={certLab} onChangeText={setCertLab} placeholder="Laboratorio (ej. GIA, GRS, SSEF)" placeholderTextColor="#bbb" editable={!locked} />
+              )}
+            </Field>
+
+            <Field label="Origen">
+              <Pills options={GEM_ORIGINS.map((o) => ({ key: o, label: o }))} value={origin} onChange={setOrigin} disabled={locked} />
+            </Field>
+
+            <View style={[s.field, { flexDirection: "row", flexWrap: "wrap", gap: 12 }]}>
+              {dimInput("Largo", length, setLength)}
+              {dimInput("Ancho", width, setWidth)}
+              {dimInput("Profundidad", depth, setDepth)}
+            </View>
+
+            <Field label="Descripción">
+              <TextInput style={[s.input, { minHeight: 90, textAlignVertical: "top" }]} multiline value={description} onChangeText={setDescription} placeholder="Notas sobre color, claridad, corte…" placeholderTextColor="#bbb" editable={!locked} />
+            </Field>
+
+            <Field label={`Imágenes (1–${MAX_IMAGES}) *`} hint="La primera es la portada en el catálogo. Toca ★ para hacer portada.">
+              <View style={s.slotRow}>
+                {images.map((im, idx) => (
+                  <View key={`${im.driveFileId || im.imageUrl}-${idx}`} style={s.slot}>
+                    <Image source={{ uri: im.imageUrl }} style={s.slotImg} resizeMode="cover" />
+                    {idx === 0 && <View style={s.coverBadge}><Text style={s.coverText}>Portada</Text></View>}
+                    <TouchableOpacity style={s.slotX} onPress={() => removeImage(idx)} disabled={locked}><Text style={s.slotXText}>✕</Text></TouchableOpacity>
+                    {idx > 0 && (
+                      <TouchableOpacity style={s.slotStar} onPress={() => makeCover(idx)} disabled={locked}><Text style={s.slotXText}>★</Text></TouchableOpacity>
+                    )}
+                  </View>
+                ))}
+                {images.length < MAX_IMAGES && (
+                  <TouchableOpacity style={[s.slot, s.slotEmpty]} onPress={addImage} disabled={locked}>
+                    <Text style={s.plus}>+</Text>
+                    <Text style={s.slotLabel}>Imagen</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </Field>
+
+            <Field label={`Videos (opcional, máx. ${MAX_VIDEOS})`}>
+              <View style={s.slotRow}>
+                {videos.map((v, idx) => (
+                  <View key={`${v.driveFileId || idx}`} style={[s.slot, s.slotVideo]}>
+                    <Text style={{ fontSize: 26 }}>🎬</Text>
+                    <Text style={s.slotName} numberOfLines={2}>{v.fileName}</Text>
+                    <TouchableOpacity style={s.slotX} onPress={() => removeVideo(idx)} disabled={locked}><Text style={s.slotXText}>✕</Text></TouchableOpacity>
+                  </View>
+                ))}
+                {videos.length < MAX_VIDEOS && (
+                  <TouchableOpacity style={[s.slot, s.slotEmpty, s.slotVideo]} onPress={addVideo} disabled={locked}>
+                    <Text style={s.plus}>▶</Text>
+                    <Text style={s.slotLabel}>Video</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </Field>
+
+            <Field
+              label="Vista 360° (opcional)"
+              hint="Sube un video corto de la gema girando una vuelta completa sobre un plato giratorio (≈5–10 s, fondo fijo). Lo convertimos en cuadros para que el cliente pueda arrastrar y girar la gema."
+            >
+              {spin.length > 0 ? (
+                <View style={s.spinRow}>
+                  <Image source={{ uri: spin[0].imageUrl }} style={s.spinThumb} resizeMode="cover" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.spinTitle}>360° listo · {spin.length} cuadros</Text>
+                    <View style={{ flexDirection: "row", gap: 14, marginTop: 6 }}>
+                      <TouchableOpacity onPress={addSpin} disabled={locked}><Text style={s.link}>Reemplazar</Text></TouchableOpacity>
+                      <TouchableOpacity onPress={removeSpin} disabled={locked}><Text style={[s.link, { color: "#c0392b" }]}>Quitar</Text></TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              ) : (
+                <TouchableOpacity style={s.spinBtn} onPress={addSpin} disabled={locked}>
+                  <Text style={s.spinBtnText}>⟳  Subir video para vista 360°</Text>
+                </TouchableOpacity>
+              )}
+            </Field>
+
+            <Field label="Estado">
+              <Pills options={INVENTORY_STATUSES} value={inventoryStatus} onChange={(k) => setInventoryStatus(k || "available")} disabled={locked} />
+            </Field>
+
+            <View style={s.field}>
+              <TouchableOpacity style={[s.check, isFeatured && s.checkOn]} onPress={() => setIsFeatured(!isFeatured)} disabled={locked}>
+                <Text style={s.checkText}>Destacar en “Lo más popular”</Text>
+                {isFeatured && <Text style={s.checkText}>✓</Text>}
+              </TouchableOpacity>
+            </View>
+
+            {!!busy && (
+              <View style={s.busy}>
+                <ActivityIndicator size="small" color="#1c1c1c" />
+                <Text style={s.busyText}>{busy} {Math.round(progress)}%</Text>
+              </View>
+            )}
+
+            <View style={[s.actions, narrow && { flexWrap: "wrap", gap: 12 }]}>
+              {gem ? (
+                <TouchableOpacity style={s.delBtn} onPress={handleDelete} disabled={locked}>
+                  <Text style={s.delText}>Eliminar</Text>
+                </TouchableOpacity>
+              ) : <View />}
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <TouchableOpacity style={s.cancelBtn} onPress={onClose} disabled={saving}>
+                  <Text style={s.cancelText}>Cancelar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[s.saveBtn, locked && { opacity: 0.5 }]} onPress={handleSave} disabled={locked}>
+                  {saving ? <ActivityIndicator size="small" color="#fff" /> : <Text style={s.saveText}>Guardar</Text>}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", alignItems: "center", padding: 24 },
+  modal: { backgroundColor: "#fff", borderRadius: 16, width: "100%", maxWidth: 680, maxHeight: "92%" },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 20, borderBottomWidth: 1, borderBottomColor: "#eee" },
+  title: { fontSize: 18, fontWeight: "700", color: "#1a1a1a" },
+  close: { fontSize: 24, color: "#666" },
+  field: { marginTop: 20, paddingHorizontal: 20 },
+  label: { fontSize: 13, fontWeight: "600", color: "#333", marginBottom: 8 },
+  subLabel: { fontSize: 11, fontWeight: "600", color: "#666", marginBottom: 6 },
+  hint: { fontSize: 12, color: "#777", marginBottom: 8, lineHeight: 16 },
+  input: { borderWidth: 1, borderColor: "#ddd", borderRadius: 8, paddingVertical: 11, paddingHorizontal: 14, fontSize: 15, backgroundColor: "#fff" },
+  mono: { fontFamily: Platform.OS === "web" ? "monospace" : "Courier", letterSpacing: 1.2, fontWeight: "700" },
+  pillRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pill: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: 20, borderWidth: 1, borderColor: "#ddd", backgroundColor: "#fafafa" },
+  pillOn: { backgroundColor: "#1c1c1c", borderColor: "#1c1c1c" },
+  pillText: { fontSize: 11, fontWeight: "700", color: "#555", letterSpacing: 0.4 },
+  pillTextOn: { color: "#fff" },
+  slotRow: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  slot: { width: 110, height: 110, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: "#e2e0dc", backgroundColor: "#fafafa", alignItems: "center", justifyContent: "center" },
+  slotEmpty: { borderStyle: "dashed" },
+  slotVideo: { backgroundColor: "#f0f0f8", borderColor: "#c8c8e8", padding: 6 },
+  slotImg: { width: "100%", height: "100%" },
+  slotName: { fontSize: 10, color: "#444", fontWeight: "600", textAlign: "center", marginTop: 4 },
+  plus: { fontSize: 28, color: "#888" },
+  slotLabel: { fontSize: 12, color: "#666", fontWeight: "700" },
+  slotX: { position: "absolute", top: 4, right: 4, backgroundColor: "rgba(0,0,0,0.65)", width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  slotStar: { position: "absolute", bottom: 4, right: 4, backgroundColor: "rgba(0,0,0,0.65)", width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  slotXText: { color: "#fff", fontSize: 11, fontWeight: "800" },
+  coverBadge: { position: "absolute", top: 4, left: 4, backgroundColor: "rgba(28,28,28,0.9)", paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6 },
+  coverText: { color: "#fff", fontSize: 9, fontWeight: "800", textTransform: "uppercase" },
+  spinRow: { flexDirection: "row", alignItems: "center", gap: 14, padding: 12, borderWidth: 1, borderColor: "#e2e0dc", borderRadius: 10, backgroundColor: "#fafafa" },
+  spinThumb: { width: 64, height: 64, borderRadius: 8 },
+  spinTitle: { fontSize: 14, fontWeight: "700", color: "#1a1a1a" },
+  spinBtn: { borderWidth: 1, borderStyle: "dashed", borderColor: "#aaa", borderRadius: 10, paddingVertical: 16, alignItems: "center", backgroundColor: "#fafafa" },
+  spinBtnText: { fontSize: 14, fontWeight: "700", color: "#333" },
+  link: { fontSize: 13, fontWeight: "700", color: "#1c1c1c", textDecorationLine: "underline" },
+  check: { flexDirection: "row", justifyContent: "space-between", padding: 14, borderWidth: 1, borderColor: "#ddd", borderRadius: 8 },
+  checkOn: { backgroundColor: "#f0ede8", borderColor: "#1c1c1c" },
+  checkText: { fontSize: 14, fontWeight: "600", color: "#222" },
+  busy: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20, marginTop: 20, padding: 12, borderRadius: 8, backgroundColor: "#f0ede8" },
+  busyText: { fontSize: 13, fontWeight: "600", color: "#333" },
+  actions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 20, marginTop: 10, borderTopWidth: 1, borderTopColor: "#eee" },
+  delBtn: { paddingVertical: 11, paddingHorizontal: 18, borderRadius: 8, backgroundColor: "#fde8e6" },
+  delText: { color: "#c0392b", fontWeight: "700" },
+  cancelBtn: { paddingVertical: 11, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "#ddd" },
+  cancelText: { color: "#555", fontWeight: "600" },
+  saveBtn: { paddingVertical: 11, paddingHorizontal: 24, borderRadius: 8, backgroundColor: "#1c1c1c", minWidth: 100, alignItems: "center" },
+  saveText: { color: "#fff", fontWeight: "700" },
+});

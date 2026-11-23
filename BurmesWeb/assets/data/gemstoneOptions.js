@@ -1,0 +1,114 @@
+// Shared option lists for the loose gemstones catalog (admin form + store filters).
+// `key` is what we store in Firestore; `label` is shown in the UI (Spanish).
+
+export const GEM_TYPES = [
+  { key: "alexandrite", label: "Alejandrita", hex: "#6b8f71", image: require("../gems/types/alexandrite.png") },
+  { key: "amethyst", label: "Amatista", hex: "#8e5bb5", image: require("../gems/types/amethyst.png") },
+  { key: "aquamarine", label: "Aguamarina", hex: "#7fd1de", image: require("../gems/types/aquamarine.png") },
+  { key: "citrine", label: "Citrino", hex: "#e9a935", image: require("../gems/types/citrine.png") },
+  { key: "diamond", label: "Diamante", hex: "#dfe9f2", image: require("../gems/types/diamond.png") },
+  { key: "emerald", label: "Esmeralda", hex: "#1f8a5b", image: require("../gems/types/emerald.png") },
+  { key: "garnet", label: "Granate", hex: "#a0242f", image: require("../gems/types/garnet.png") },
+  { key: "opal", label: "Ópalo", hex: "#cfe3e8", image: require("../gems/types/opal.png") },
+  { key: "ruby", label: "Rubí", hex: "#c2182b", image: require("../gems/types/ruby.png") },
+  { key: "sapphire", label: "Zafiro", hex: "#1f4fa3", image: require("../gems/types/sapphire.png") },
+  { key: "spinel", label: "Espinela", hex: "#d6477a", image: require("../gems/types/spinel.png") },
+  { key: "tanzanite", label: "Tanzanita", hex: "#4b4bb3", image: require("../gems/types/tanzanite.png") },
+  { key: "tourmaline", label: "Turmalina", hex: "#2f9a7a", image: require("../gems/types/tourmaline.png") },
+  { key: "tsavorite", label: "Tsavorita", hex: "#3fae4a", image: require("../gems/types/tsavorite.png") },
+  { key: "zircon", label: "Circón", hex: "#5fa8d3", image: require("../gems/types/zircon.png") },
+];
+
+export const GEM_COLORS = [
+  { key: "bicolor", label: "Bicolor", hex: "linear-gradient(135deg,#1f4fa3 50%,#1f8a5b 50%)" },
+  { key: "black", label: "Negro", hex: "#1c1c1c" },
+  { key: "blue", label: "Azul", hex: "#1f4fa3" },
+  { key: "brown", label: "Marrón", hex: "#7a4b2a" },
+  { key: "color_change", label: "Cambio de color", hex: "linear-gradient(135deg,#3f8f5f 50%,#8a3fa0 50%)" },
+  { key: "gray", label: "Gris", hex: "#8c8f94" },
+  { key: "green", label: "Verde", hex: "#1f8a5b" },
+  { key: "orange", label: "Naranja", hex: "#e8731c" },
+  { key: "padparadscha", label: "Padparadscha", hex: "#f08a6b" },
+  { key: "paraiba", label: "Paraíba", hex: "#17c3c8" },
+  { key: "peach", label: "Durazno", hex: "#f4b99a" },
+  { key: "pink", label: "Rosa", hex: "#ec7fa9" },
+  { key: "purple", label: "Morado", hex: "#7d47a8" },
+  { key: "red", label: "Rojo", hex: "#c2182b" },
+  { key: "teal", label: "Turquesa", hex: "#1c8f94" },
+  { key: "white", label: "Blanco", hex: "#f4f4f4" },
+  { key: "yellow", label: "Amarillo", hex: "#f2cf2e" },
+  { key: "other", label: "Otro", hex: "#bdbdbd" },
+];
+
+// Simple outline paths drawn in a 0..48 box (used by <ShapeIcon/>).
+export const GEM_SHAPES = [
+  { key: "baguette", label: "Baguette", path: "M16 6h16v36H16z" },
+  { key: "cushion_elongated", label: "Cojín alargado", path: "M14 6h20q6 0 6 6v24q0 6-6 6H14q-6 0-6-6V12q0-6 6-6z", scale: [0.7, 1] },
+  { key: "cushion_square", label: "Cojín cuadrado", path: "M14 6h20q8 0 8 8v20q0 8-8 8H14q-8 0-8-8V14q0-8 8-8z" },
+  { key: "emerald_radiant", label: "Esmeralda / Radiante", path: "M13 6h22l7 7v22l-7 7H13l-7-7V13z", scale: [0.8, 1] },
+  { key: "emerald_radiant_octagonal", label: "Esmeralda-Radiante (octogonal)", path: "M16 6h16l10 10v16L32 42H16L6 32V16z" },
+  { key: "fancy", label: "Forma fantasía", path: "M24 4l7 12 13 2-9 10 3 14-14-7-14 7 3-14-9-10 13-2z" },
+  { key: "heart", label: "Corazón", path: "M24 42S6 30 6 17c0-6 4-10 9-10 4 0 7 2 9 6 2-4 5-6 9-6 5 0 9 4 9 10 0 13-18 25-18 25z" },
+  { key: "marquise", label: "Marquesa", path: "M24 3c10 9 14 24 0 42C10 27 14 12 24 3z" },
+  { key: "octagon", label: "Octágono", path: "M16 6h16l10 10v16L32 42H16L6 32V16z" },
+  { key: "oval", label: "Ovalado", path: "M24 5c10 0 16 8 16 19s-6 19-16 19S8 35 8 24 14 5 24 5z" },
+  { key: "pear", label: "Pera", path: "M24 4c8 10 16 18 16 28a16 14 0 0 1-32 0C8 22 16 14 24 4z" },
+  { key: "round", label: "Redondo", path: "M24 5a19 19 0 1 1 0 38 19 19 0 0 1 0-38z" },
+  { key: "shield", label: "Escudo", path: "M8 7h32v18c0 9-8 15-16 18C16 40 8 34 8 25z" },
+  { key: "square_asscher", label: "Cuadrado – Asscher", path: "M14 6h20l8 8v20l-8 8H14l-8-8V14z" },
+  { key: "sugarloaf", label: "Sugarloaf", path: "M24 5c10 0 18 8 18 20v10H6V25C6 13 14 5 24 5z" },
+  { key: "trillion", label: "Trillón", path: "M24 5l19 34H5z" },
+];
+
+export const GEM_TREATMENTS = [
+  { key: "clarity_oil", label: "Mejora de claridad / aceite" },
+  { key: "heat", label: "Calor" },
+  { key: "heat_beryllium", label: "Calor (berilio)" },
+  { key: "none", label: "Sin tratamiento" },
+  { key: "other", label: "Otro" },
+];
+
+export const GEM_ORIGINS = [
+  "Australia",
+  "Brasil",
+  "Camboya",
+  "Colombia",
+  "África Oriental",
+  "Etiopía",
+  "India",
+  "Madagascar",
+  "Montana (EE. UU.)",
+  "Mozambique",
+  "Myanmar (Birmania)",
+  "No determinado",
+  "Rusia",
+  "Sri Lanka",
+  "Tanzania",
+  "Tailandia",
+  "Zambia",
+];
+
+export const INVENTORY_STATUSES = [
+  { key: "available", label: "Disponible" },
+  { key: "reserved", label: "Reservado" },
+  { key: "sold", label: "Vendido" },
+];
+
+const byKey = (list) => Object.fromEntries(list.map((x) => [x.key, x]));
+export const GEM_TYPE_BY_KEY = byKey(GEM_TYPES);
+export const GEM_COLOR_BY_KEY = byKey(GEM_COLORS);
+export const GEM_SHAPE_BY_KEY = byKey(GEM_SHAPES);
+export const GEM_TREATMENT_BY_KEY = byKey(GEM_TREATMENTS);
+
+export const formatCarat = (n) => (n == null || Number.isNaN(Number(n)) ? "" : Number(n).toFixed(2));
+
+/** "2.58 quilates Zafiro Durazno" — used as default listing title. */
+export const buildGemTitle = ({ caratWeight, gemType, colors }) => {
+  const parts = [];
+  if (caratWeight != null && caratWeight !== "") parts.push(`${formatCarat(caratWeight)} quilates`);
+  const c = (colors || []).map((k) => GEM_COLOR_BY_KEY[k]?.label).filter(Boolean)[0];
+  const t = GEM_TYPE_BY_KEY[gemType]?.label;
+  if (t) parts.push(t);
+  if (c && gemType !== "ruby" && gemType !== "emerald") parts.push(c);
+  return parts.join(" ");
+};
