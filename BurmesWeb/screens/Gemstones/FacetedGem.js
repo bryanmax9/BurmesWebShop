@@ -12,7 +12,7 @@ const rgb = (hex) => {
   return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
 };
 const toHex = (c) => `rgb(${c.map((v) => Math.max(0, Math.min(255, Math.round(v)))).join(",")})`;
-const shade = (hex, f) => {
+export const shade = (hex, f) => {
   // f < 1 darkens, f > 1 lightens toward white
   const c = rgb(hex);
   return f <= 1 ? toHex(c.map((v) => v * f)) : toHex(c.map((v) => v + (255 - v) * (f - 1)));

@@ -19,10 +19,15 @@ import {
   GEM_SHAPES,
   GEM_TREATMENTS,
   GEM_ORIGINS,
+  GEM_TYPE_BY_KEY,
+  BIRTH_MONTHS,
+  BIRTH_MONTH_BY_KEY,
 } from "../../assets/data/gemstoneOptions";
 import { isSold, formatPrice, gemSpecLine } from "./gemUtils";
 import FacetedGem, { colorsFromCss } from "./FacetedGem";
 import ShapeIcon from "./ShapeIcon";
+import GemTypeIcon from "./GemTypeIcon";
+import MonthTile from "./MonthTile";
 
 const web = Platform.OS === "web";
 const PAGE_SIZE = 24;
@@ -54,6 +59,7 @@ const EMPTY_FILTERS = {
   types: [],
   colors: [],
   shapes: [],
+  months: [],
   treatments: [],
   origins: [],
   certified: null, // null = ambas, true / false
@@ -128,23 +134,13 @@ function Hero({ hPad, small, onHome }) {
 
 /* ───────────── filter pieces ───────────── */
 
-const sphereStyle = (hex) =>
-  !web
-    ? { backgroundColor: hex.startsWith("linear") ? "#999" : hex }
-    : hex.startsWith("linear-gradient")
-    ? { backgroundImage: hex }
-    : { backgroundImage: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0%, ${hex} 52%, ${hex} 100%)` };
-
-function Sphere({ hex }) {
-  return <View style={[s.sphere, sphereStyle(hex)]} />;
-}
-
-function FilterCard({ label, selected, onPress, round, children }) {
+function FilterCard({ label, sub, selected, onPress, round, children }) {
   const { width: screenW } = useWindowDimensions();
   return (
     <TouchableOpacity style={[s.fCard, screenW < 600 && { width: 84 }, selected && s.fCardOn]} onPress={onPress} activeOpacity={0.85}>
       <View style={[s.fVisual, round && s.fRing, round && selected && s.fRingOn]}>{children}</View>
-      <Text style={[s.fLabel, selected && s.fLabelOn]} numberOfLines={3}>{label}</Text>
+      <Text style={[s.fLabel, !!sub && { minHeight: 0 }, selected && s.fLabelOn]} numberOfLines={3}>{label}</Text>
+      {!!sub && <Text style={s.fSub} numberOfLines={2}>{sub}</Text>}
     </TouchableOpacity>
   );
 }
@@ -322,6 +318,7 @@ export default function GemstoneCollection({ onGemPress, onNavigate, initialType
       if (f.types.length && !f.types.includes(g.gemType)) return false;
       if (f.colors.length && !(g.colors || []).some((c) => f.colors.includes(c))) return false;
       if (f.shapes.length && !f.shapes.includes(g.shape)) return false;
+      if (f.months.length && !f.months.some((m) => BIRTH_MONTH_BY_KEY[m]?.types.includes(g.gemType))) return false;
       if (f.treatments.length && !f.treatments.includes(g.treatment)) return false;
       if (f.origins.length && !f.origins.includes(g.origin)) return false;
       if (f.certified != null && !!g.certified !== f.certified) return false;
@@ -364,7 +361,7 @@ export default function GemstoneCollection({ onGemPress, onNavigate, initialType
           <FilterPanel title="TIPO DE GEMA" count={GEM_TYPES.length} countLabel="tipos">
             {GEM_TYPES.map((t) => (
               <FilterCard key={t.key} round label={t.label} selected={filters.types.includes(t.key)} onPress={() => set({ types: toggle(filters.types, t.key) })}>
-                {t.image ? <Image source={t.image} style={s.typeImg} resizeMode="contain" /> : <Sphere hex={t.hex} />}
+                <GemTypeIcon type={t} size={44} />
               </FilterCard>
             ))}
           </FilterPanel>
@@ -381,6 +378,20 @@ export default function GemstoneCollection({ onGemPress, onNavigate, initialType
             {GEM_SHAPES.map((sh) => (
               <FilterCard key={sh.key} label={sh.label} selected={filters.shapes.includes(sh.key)} onPress={() => set({ shapes: toggle(filters.shapes, sh.key) })}>
                 <ShapeIcon shape={sh.key} size={46} />
+              </FilterCard>
+            ))}
+          </FilterPanel>
+
+          <FilterPanel title="PIEDRA DEL MES DE NACIMIENTO" count={BIRTH_MONTHS.length} countLabel="meses">
+            {BIRTH_MONTHS.map((m, i) => (
+              <FilterCard
+                key={m.key}
+                label={m.label}
+                sub={m.types.map((k) => GEM_TYPE_BY_KEY[k]?.label).filter(Boolean).join(" · ")}
+                selected={filters.months.includes(m.key)}
+                onPress={() => set({ months: toggle(filters.months, m.key) })}
+              >
+                <MonthTile abbr={m.abbr} number={i + 1} hex={GEM_TYPE_BY_KEY[m.types[0]].hex} selected={filters.months.includes(m.key)} />
               </FilterCard>
             ))}
           </FilterPanel>
@@ -544,9 +555,8 @@ const s = StyleSheet.create({
   fVisual: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
   fRing: { borderRadius: 28, backgroundColor: C.badge },
   fRingOn: { borderWidth: 2, borderColor: C.ink },
-  typeImg: { width: 44, height: 44 },
-  sphere: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: "rgba(0,0,0,0.12)" },
   fLabel: { marginTop: 8, fontSize: 13, color: C.text, textAlign: "center", minHeight: 36, lineHeight: 17 },
+  fSub: { marginTop: 2, fontSize: 11, color: C.muted, textAlign: "center", minHeight: 28, lineHeight: 14 },
   fLabelOn: { color: C.ink, fontWeight: "700" },
 
   moreBtn: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: C.border },

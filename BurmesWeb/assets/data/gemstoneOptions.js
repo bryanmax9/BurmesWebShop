@@ -8,16 +8,19 @@ export const GEM_TYPES = [
   { key: "citrine", label: "Citrino", hex: "#e9a935", image: require("../gems/types/citrine.png") },
   { key: "diamond", label: "Diamante", hex: "#dfe9f2", image: require("../gems/types/diamond.png") },
   { key: "emerald", label: "Esmeralda", hex: "#1f8a5b", image: require("../gems/types/emerald.png") },
-  { key: "garnet", label: "Granate", hex: "#a0242f", image: require("../gems/types/garnet.png") },
+  { key: "garnet", label: "Granate", hex: "#a0242f" },
+  { key: "jade", label: "Jade", hex: "#4f9a6a", kind: "cab" },
   { key: "opal", label: "Ópalo", hex: "#cfe3e8", image: require("../gems/types/opal.png") },
+  { key: "peridot", label: "Peridoto", hex: "#8cbd2a" },
+  { key: "pearl", label: "Perlas", hex: "#efe6dd", kind: "pearl" },
   { key: "ruby", label: "Rubí", hex: "#c2182b", image: require("../gems/types/ruby.png") },
   { key: "sapphire", label: "Zafiro", hex: "#1f4fa3", image: require("../gems/types/sapphire.png") },
   { key: "spinel", label: "Espinela", hex: "#d6477a", image: require("../gems/types/spinel.png") },
   { key: "tanzanite", label: "Tanzanita", hex: "#4b4bb3", image: require("../gems/types/tanzanite.png") },
+  { key: "topaz", label: "Topacio", hex: "#ea7d2c" },
   { key: "tourmaline", label: "Turmalina", hex: "#2f9a7a", image: require("../gems/types/tourmaline.png") },
-  { key: "tsavorite", label: "Tsavorita", hex: "#3fae4a", image: require("../gems/types/tsavorite.png") },
   { key: "zircon", label: "Circón", hex: "#5fa8d3", image: require("../gems/types/zircon.png") },
-];
+].sort((a, b) => a.label.localeCompare(b.label, "es"));
 
 export const GEM_COLORS = [
   { key: "bicolor", label: "Bicolor", hex: "linear-gradient(135deg,#1f4fa3 50%,#1f8a5b 50%)" },
@@ -48,6 +51,7 @@ export const GEM_SHAPES = [
   { key: "emerald_radiant", label: "Esmeralda / Radiante", path: "M13 6h22l7 7v22l-7 7H13l-7-7V13z", scale: [0.8, 1] },
   { key: "emerald_radiant_octagonal", label: "Esmeralda-Radiante (octogonal)", path: "M16 6h16l10 10v16L32 42H16L6 32V16z" },
   { key: "fancy", label: "Forma fantasía", path: "M24 4l7 12 13 2-9 10 3 14-14-7-14 7 3-14-9-10 13-2z" },
+  { key: "free_form", label: "Forma libre", path: "M10 26C8 14 20 6 31 9c10 3 12 11 8 18-3 6-1 11-9 13-9 2-18-3-20-14z" },
   { key: "heart", label: "Corazón", path: "M24 42S6 30 6 17c0-6 4-10 9-10 4 0 7 2 9 6 2-4 5-6 9-6 5 0 9 4 9 10 0 13-18 25-18 25z" },
   { key: "marquise", label: "Marquesa", path: "M24 3c10 9 14 24 0 42C10 27 14 12 24 3z" },
   { key: "octagon", label: "Octágono", path: "M16 6h16l10 10v16L32 42H16L6 32V16z" },
@@ -58,6 +62,23 @@ export const GEM_SHAPES = [
   { key: "square_asscher", label: "Cuadrado – Asscher", path: "M14 6h20l8 8v20l-8 8H14l-8-8V14z" },
   { key: "sugarloaf", label: "Sugarloaf", path: "M24 5c10 0 18 8 18 20v10H6V25C6 13 14 5 24 5z" },
   { key: "trillion", label: "Trillón", path: "M24 5l19 34H5z" },
+];
+
+// Piedra del mes de nacimiento. Cada mes lista los tipos de gema que le corresponden;
+// la piedra principal (primera) es la que se dibuja en el filtro.
+export const BIRTH_MONTHS = [
+  { key: "enero", abbr: "ENE", label: "Enero", types: ["garnet"] },
+  { key: "febrero", abbr: "FEB", label: "Febrero", types: ["amethyst"] },
+  { key: "marzo", abbr: "MAR", label: "Marzo", types: ["aquamarine"] },
+  { key: "abril", abbr: "ABR", label: "Abril", types: ["diamond"] },
+  { key: "mayo", abbr: "MAY", label: "Mayo", types: ["emerald"] },
+  { key: "junio", abbr: "JUN", label: "Junio", types: ["pearl", "alexandrite"] },
+  { key: "julio", abbr: "JUL", label: "Julio", types: ["ruby"] },
+  { key: "agosto", abbr: "AGO", label: "Agosto", types: ["peridot", "spinel"] },
+  { key: "septiembre", abbr: "SEP", label: "Septiembre", types: ["sapphire"] },
+  { key: "octubre", abbr: "OCT", label: "Octubre", types: ["opal", "tourmaline"] },
+  { key: "noviembre", abbr: "NOV", label: "Noviembre", types: ["topaz", "citrine"] },
+  { key: "diciembre", abbr: "DIC", label: "Diciembre", types: ["tanzanite", "zircon"] },
 ];
 
 export const GEM_TREATMENTS = [
@@ -96,6 +117,7 @@ export const INVENTORY_STATUSES = [
 
 const byKey = (list) => Object.fromEntries(list.map((x) => [x.key, x]));
 export const GEM_TYPE_BY_KEY = byKey(GEM_TYPES);
+export const BIRTH_MONTH_BY_KEY = byKey(BIRTH_MONTHS);
 export const GEM_COLOR_BY_KEY = byKey(GEM_COLORS);
 export const GEM_SHAPE_BY_KEY = byKey(GEM_SHAPES);
 export const GEM_TREATMENT_BY_KEY = byKey(GEM_TREATMENTS);

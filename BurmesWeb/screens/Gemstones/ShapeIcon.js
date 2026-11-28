@@ -74,6 +74,14 @@ const star = (outer, inner, points) =>
     return [r * Math.cos(a), r * Math.sin(a)];
   });
 
+// Irregular organic outline for "forma libre".
+const freeForm = () =>
+  Array.from({ length: 40 }, (_, i) => {
+    const t = rad((360 / 40) * i);
+    const r = 36 + 9 * Math.sin(2 * t + 0.9) + 6 * Math.sin(3 * t + 2.1) + 3 * Math.sin(5 * t);
+    return [r * Math.cos(t) * 1.08, r * Math.sin(t) * 0.92];
+  });
+
 const dome = () => {
   const arc = Array.from({ length: 17 }, (_, i) => {
     const a = rad(180 + (180 / 16) * i);
@@ -88,6 +96,7 @@ const SHAPES = {
   cushion_square: () => ({ kind: "brilliant", pts: roundedRect(76, 76, 24) }),
   emerald_radiant: () => ({ kind: "step", pts: cutRect(62, 80, 14), rings: [0.76, 0.54, 0.32] }),
   emerald_radiant_octagonal: () => ({ kind: "step", pts: cutRect(72, 80, 22), rings: [0.76, 0.54, 0.32] }),
+  free_form: () => ({ kind: "brilliant", pts: freeForm() }),
   fancy: () => ({ kind: "brilliant", pts: star(46, 18, 4), segStep: 1 }),
   heart: () => ({ kind: "brilliant", pts: heart() }),
   marquise: () => ({ kind: "brilliant", pts: marquise() }),
