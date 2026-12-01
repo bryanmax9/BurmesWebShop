@@ -499,7 +499,7 @@ export function AuthProvider({ children }) {
   };
 
   const GEM_FIELDS = [
-    "name", "sku", "description", "gemType", "colors", "shape", "caratWeight", "price",
+    "name", "sku", "description", "gemType", "variety", "colors", "shape", "caratWeight", "price",
     "treatment", "clarityGrade", "fillerType", "certified", "certLab", "certLabName", "certNumber", "origin", "length", "width", "depth",
     "countInStock", "inventoryStatus", "isFeatured",
     "images", "driveFileIds", "videos", "videoFileIds", "spinFrames", "spinFileIds",

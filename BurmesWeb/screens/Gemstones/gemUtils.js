@@ -1,4 +1,4 @@
-import { GEM_TREATMENT_BY_KEY, GEM_CERT_LABS, GEM_CERT_LAB_BY_KEY, GEM_CLARITY_GRADE_BY_KEY, GEM_FILLER_BY_KEY, CLARITY_TREATMENT_KEYS } from "../../assets/data/gemstoneOptions";
+import { GEM_TREATMENT_BY_KEY, GEM_CERT_LABS, GEM_CERT_LAB_BY_KEY, GEM_CLARITY_GRADE_BY_KEY, GEM_FILLER_BY_KEY, CLARITY_TREATMENT_KEYS, SAPPHIRE_TREATMENT_BY_KEY } from "../../assets/data/gemstoneOptions";
 
 export const isSold = (g) =>
   g?.inventoryStatus === "sold" || (typeof g?.countInStock === "number" && g.countInStock <= 0);
@@ -31,6 +31,11 @@ export const certInfo = (g) => {
  *  - notes: the subtitle lines ("Material de relleno: Tipo A · …", "Grado de tratamiento: F2 · …"), emeralds only
  */
 export const treatmentInfo = (g) => {
+  // Sapphires use GIA's sapphire wording (with a one-line explanation as the subtitle).
+  if (g && g.gemType === "sapphire" && SAPPHIRE_TREATMENT_BY_KEY[g.treatment]) {
+    const st = SAPPHIRE_TREATMENT_BY_KEY[g.treatment];
+    return { label: st.label, summary: st.label, notes: st.desc ? [st.desc] : [] };
+  }
   const t = GEM_TREATMENT_BY_KEY[g && g.treatment];
   if (!t) return null;
   // Grade and filler classification are reported for emeralds only.

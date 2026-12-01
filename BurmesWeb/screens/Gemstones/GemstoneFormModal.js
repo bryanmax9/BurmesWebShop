@@ -20,6 +20,7 @@ import {
   GEM_COLORS,
   GEM_SHAPES,
   GEM_TREATMENTS,
+  treatmentOptionsFor,
   GEM_ORIGINS,
   GEM_CERT_LABS,
   GEM_CLARITY_GRADES,
@@ -119,6 +120,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
   const [sku, setSku] = useState("");
   const [description, setDescription] = useState("");
   const [gemType, setGemType] = useState(null);
+  const [variety, setVariety] = useState("");
   const [colors, setColors] = useState([]);
   const [shape, setShape] = useState(null);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -159,6 +161,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
       setSku(gem.sku || "");
       setDescription(gem.description || "");
       setGemType(gem.gemType || null);
+      setVariety(gem.variety || "");
       setColors(gem.colors || []);
       setShape(gem.shape || null);
       setMoreOpen(!!(gem.caratWeight != null || gem.treatment || gem.origin || gem.certified || gem.description || gem.length != null || gem.width != null || gem.depth != null));
@@ -191,7 +194,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
       setSpin(sUrls.map((u, i) => ({ imageUrl: u, fileId: sIds[i] || extractDriveFileId(u) })));
     } else {
       setMoreOpen(false);
-      setName(seed?.name || ""); setSku(seed?.sku || ""); setDescription(""); setGemType(null); setColors([]);
+      setName(seed?.name || ""); setSku(seed?.sku || ""); setDescription(""); setGemType(null); setVariety(""); setColors([]);
       setShape(null); setCaratWeight(""); setPrice(""); setTreatment(null); setClarityGrade(null); setFillerType(null);
       setCertLab(null); setCertLabName(""); setCertNumber(""); setOrigin(null); setLength(""); setWidth(""); setDepth("");
       setCountInStock("1"); setInventoryStatus("available"); setIsFeatured(false);
@@ -302,10 +305,11 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
     setSaving(true);
     try {
       const data = {
-        name: (embedded ? extName : name).trim() || buildGemTitle({ caratWeight: carat, gemType, colors }),
+        name: (embedded ? extName : name).trim() || buildGemTitle({ caratWeight: carat, gemType, colors, variety }),
         sku: skuValue,
         description: description.trim() || null,
         gemType,
+        variety: gemType === "sapphire" ? variety.trim() || null : null,
         colors,
         shape,
         caratWeight: carat,
@@ -379,7 +383,10 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
             )}
 
             <Field label="Tipo de gema *">
-              <IconPicker options={GEM_TYPES} value={gemType} onChange={setGemType} disabled={locked} renderIcon={(t) => <GemTypeIcon type={t} size={44} />} />
+              <IconPicker options={GEM_TYPES} value={gemType} onChange={(k) => {
+                setGemType(k);
+                if (treatment && !treatmentOptionsFor(k).some((o) => o.key === treatment)) setTreatment(null);
+              }} disabled={locked} renderIcon={(t) => <GemTypeIcon type={t} size={44} />} />
             </Field>
 
             <Field label="Color (selección múltiple)">
@@ -389,6 +396,12 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
             <Field label="Forma">
               <IconPicker options={GEM_SHAPES} value={shape} onChange={setShape} disabled={locked} renderIcon={(sh) => <ShapeIcon shape={sh.key} size={46} />} />
             </Field>
+
+            {gemType === "sapphire" && (
+              <Field label="Variedad (zafiros)" hint="Escríbela como aparece en el informe, por ejemplo: Padparadscha, Zafiro azul, Zafiro rosa…">
+                <TextInput style={s.input} value={variety} onChangeText={setVariety} placeholder="Ej. Padparadscha" placeholderTextColor="#bbb" editable={!locked} />
+              </Field>
+            )}
 
             <Field label="Piedra del mes de nacimiento" hint="Se llena sola según el tipo de gema; así aparece en el filtro de la tienda.">
               {(() => {
@@ -423,7 +436,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
             {!embedded && (
               <>
             <Field label="Título" hint="Si lo dejas vacío se genera solo (ej. “2.58 quilates Zafiro Durazno”).">
-              <TextInput style={s.input} value={name} onChangeText={setName} placeholder={buildGemTitle({ caratWeight, gemType, colors }) || "2.58 quilates Zafiro Durazno"} placeholderTextColor="#bbb" editable={!locked} />
+              <TextInput style={s.input} value={name} onChangeText={setName} placeholder={buildGemTitle({ caratWeight, gemType, colors, variety }) || "2.58 quilates Zafiro Durazno"} placeholderTextColor="#bbb" editable={!locked} />
             </Field>
 
             <Field label="SKU *" hint="Formato: 3 letras + guión + 8 dígitos (ej. ARE-78445123)">
@@ -542,7 +555,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
             </View>
 
             <Field label="Tratamiento">
-              <Pills options={GEM_TREATMENTS} value={treatment} onChange={setTreatment} disabled={locked} />
+              <Pills options={treatmentOptionsFor(gemType)} value={treatment} onChange={setTreatment} disabled={locked} />
             </Field>
 
             {CLARITY_TREATMENT_KEYS.includes(treatment) && gemType === "emerald" && (

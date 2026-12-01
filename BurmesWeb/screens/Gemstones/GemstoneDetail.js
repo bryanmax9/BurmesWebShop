@@ -94,6 +94,7 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
 
   const specs = [
     ["Tipo de gema", GEM_TYPE_BY_KEY[gem.gemType]?.label],
+    ["Variedad", gem.gemType === "sapphire" ? gem.variety : null],
     ["Color", colors],
     ["Forma", GEM_SHAPE_BY_KEY[gem.shape]?.label],
     ["Peso", gem.caratWeight != null ? `${formatCarat(gem.caratWeight)} ct` : null],

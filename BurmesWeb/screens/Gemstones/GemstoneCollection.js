@@ -17,7 +17,7 @@ import {
   GEM_TYPES,
   GEM_COLORS,
   GEM_SHAPES,
-  GEM_TREATMENTS,
+  GEM_TREATMENT_FILTER_OPTIONS,
   GEM_ORIGINS,
   GEM_TYPE_BY_KEY,
   BIRTH_MONTHS,
@@ -420,7 +420,7 @@ export default function GemstoneCollection({ onGemPress, onNavigate, initialType
               </View>
               <View style={[s.moreGrid, small && { flexDirection: "column" }]}>
                 <MorePanel title="TRATAMIENTO">
-                  <CheckList options={GEM_TREATMENTS} selected={filters.treatments} onToggle={(k) => set({ treatments: toggle(filters.treatments, k) })} />
+                  <CheckList options={GEM_TREATMENT_FILTER_OPTIONS} selected={filters.treatments} onToggle={(k) => set({ treatments: toggle(filters.treatments, k) })} />
                 </MorePanel>
                 <MorePanel title="GEMA CERTIFICADA">
                   <View style={s.checkWrap}>

@@ -99,6 +99,31 @@ export const GEM_TREATMENTS = [
   { key: "other", label: "Otro" },
 ];
 
+/**
+ * Treatments as GIA reports them for sapphires (each lab has its own wording; this follows GIA).
+ * Shared keys (none, heat, heat_beryllium, dyed, coating, other) match the general list so older gems still read correctly.
+ */
+export const SAPPHIRE_TREATMENTS = [
+  { key: "none", label: "Sin indicios de calentamiento", desc: "No se detectan evidencias de tratamiento térmico." },
+  { key: "heat", label: "Calentamiento convencional", desc: "Tratamiento térmico para mejorar el color o la claridad." },
+  { key: "heat_residues_insignificant", label: "Calentamiento con residuos insignificantes", desc: "Cantidades insignificantes de residuos en las fisuras." },
+  { key: "heat_residues_minor", label: "Calentamiento con residuos menores", desc: "Pequeñas cantidades de residuos en las fisuras." },
+  { key: "heat_residues_moderate", label: "Calentamiento con residuos moderados", desc: "Cantidad moderada de residuos en las fisuras." },
+  { key: "heat_residues_significant", label: "Calentamiento con residuos significativos", desc: "Cantidad considerable de residuos en las fisuras." },
+  { key: "titanium_diffusion", label: "Difusión de titanio", desc: "Modificación del color, generalmente azul." },
+  { key: "heat_beryllium", label: "Difusión de berilio", desc: "Modificación del color mediante la incorporación de berilio." },
+  { key: "glass_filling", label: "Relleno de vidrio", desc: "Relleno de fracturas con material vítreo." },
+  { key: "lead_glass_filling", label: "Relleno de vidrio de plomo", desc: "Mejora artificial de la transparencia mediante vidrio con plomo." },
+  { key: "dyed", label: "Teñido", desc: "Incorporación de colorantes artificiales." },
+  { key: "coating", label: "Recubrimiento superficial", desc: "Aplicación de una capa artificial sobre la gema." },
+  { key: "asterism_diffusion", label: "Difusión para asterismo", desc: "Creación o intensificación artificial del efecto estrella." },
+  { key: "pht", label: "Tratamiento térmico bajo presión (PHT)", desc: "Tratamiento térmico bajo presión (nomenclatura GRS)." },
+  { key: "other", label: "Otro", desc: null },
+];
+
+/** Treatment choices for a gem type: sapphires use GIA's sapphire wording, everything else the general list. */
+export const treatmentOptionsFor = (gemType) => (gemType === "sapphire" ? SAPPHIRE_TREATMENTS : GEM_TREATMENTS);
+
 /** Treatments that fill fractures (oil, resin…): they get a grade and, for emeralds, a filler type. */
 export const CLARITY_TREATMENT_KEYS = ["clarity_oil", "fracture_fill"];
 
@@ -159,6 +184,14 @@ export const GEM_COLOR_BY_KEY = byKey(GEM_COLORS);
 export const GEM_SHAPE_BY_KEY = byKey(GEM_SHAPES);
 export const GEM_TREATMENT_BY_KEY = byKey(GEM_TREATMENTS);
 export const GEM_CLARITY_GRADE_BY_KEY = byKey(GEM_CLARITY_GRADES);
+export const SAPPHIRE_TREATMENT_BY_KEY = byKey(SAPPHIRE_TREATMENTS);
+
+/** Every treatment (general + sapphire-specific) for the shop filter, so no stone is left out of it. */
+export const GEM_TREATMENT_FILTER_OPTIONS = [
+  ...GEM_TREATMENTS.filter((t) => t.key !== "other"),
+  ...SAPPHIRE_TREATMENTS.filter((t) => t.key !== "other" && !GEM_TREATMENT_BY_KEY[t.key]),
+  { key: "other", label: "Otro" },
+];
 export const GEM_FILLER_BY_KEY = byKey(GEM_FILLER_TYPES);
 
 /**
@@ -169,7 +202,7 @@ export const GEM_FILLER_BY_KEY = byKey(GEM_FILLER_TYPES);
  *  - Labs with neither have no public online checker we could confirm, so the number is shown as plain text.
  */
 export const GEM_CERT_LABS = [
-  { key: "gia", label: "GIA", verify: (n) => `https://www.gia.edu/report-check?reportno=${encodeURIComponent(n)}` },
+  { key: "gia", label: "GIA", page: "https://www.gia.edu/report-check-landing", verify: (n) => `https://www.gia.edu/report-check?reportno=${encodeURIComponent(n)}` },
   { key: "grs", label: "GRS", page: "https://www.gemresearch.ch/report-verification" },
   { key: "ssef", label: "SSEF", page: "https://www.myssef.ch" },
   { key: "gubelin", label: "Gübelin", page: "https://gubelingemlab.com/en/gemlab/report-verification" },
@@ -188,12 +221,14 @@ export const GEM_CERT_LAB_BY_KEY = byKey(GEM_CERT_LABS);
 export const formatCarat = (n) => (n == null || Number.isNaN(Number(n)) ? "" : Number(n).toFixed(2));
 
 /** "2.58 quilates Zafiro Durazno" — used as default listing title. */
-export const buildGemTitle = ({ caratWeight, gemType, colors }) => {
+export const buildGemTitle = ({ caratWeight, gemType, colors, variety }) => {
   const parts = [];
   if (caratWeight != null && caratWeight !== "") parts.push(`${formatCarat(caratWeight)} quilates`);
   const c = (colors || []).map((k) => GEM_COLOR_BY_KEY[k]?.label).filter(Boolean)[0];
   const t = GEM_TYPE_BY_KEY[gemType]?.label;
   if (t) parts.push(t);
-  if (c && gemType !== "ruby" && gemType !== "emerald") parts.push(c);
+  const v = gemType === "sapphire" && variety ? String(variety).trim() : "";
+  if (v) parts.push(v);
+  else if (c && gemType !== "ruby" && gemType !== "emerald") parts.push(c);
   return parts.join(" ");
 };
