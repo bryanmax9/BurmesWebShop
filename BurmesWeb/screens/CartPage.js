@@ -27,7 +27,7 @@ const toImageSource = (img) => {
 
 const formatPrice = (price) => {
   if (price == null || Number.isNaN(Number(price))) return "Precio a consultar";
-  return `$${Number(price).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${Number(price).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
 };
 
 export default function CartPage() {

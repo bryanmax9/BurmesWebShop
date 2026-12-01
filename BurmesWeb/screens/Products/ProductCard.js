@@ -17,7 +17,7 @@ const ProductCard = (props) => {
     return `$${price.toLocaleString("es-PE", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    })}`;
+    })} USD`;
   };
 
   const CardContent = (

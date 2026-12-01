@@ -228,7 +228,7 @@ export default function SingleProduct({
     if (price == null) return "Precio a consultar";
     const n = Number(price);
     if (Number.isNaN(n)) return "Precio a consultar";
-    return `$${n.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `$${n.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
   };
 
 

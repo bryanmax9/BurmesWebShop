@@ -63,7 +63,7 @@ function RequestItemRow({ item }) {
         </Text>
         {item.price != null && (
           <Text style={styles.cardItemPrice}>
-            ${Number(item.price).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            ${Number(item.price).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
           </Text>
         )}
       </View>

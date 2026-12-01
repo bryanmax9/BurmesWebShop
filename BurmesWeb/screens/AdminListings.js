@@ -792,7 +792,7 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete, onSaveG
             </View>
             <View style={styles.formRow}>
               <View style={[styles.formField, { flex: 1, marginRight: 12 }]}>
-                <Text style={styles.formLabel}>Precio</Text>
+                <Text style={styles.formLabel}>Precio (USD)</Text>
                 <TextInput
                   style={styles.formInput}
                   value={price}
@@ -1328,7 +1328,7 @@ export default function AdminListings() {
                       )}
                       {product.price != null && (
                         <Text style={styles.productPrice}>
-                          ${Number(product.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          ${Number(product.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
                         </Text>
                       )}
                       {product.sku && (
@@ -1374,7 +1374,7 @@ export default function AdminListings() {
                       </Text>
                       {g.price != null && (
                         <Text style={styles.productPrice}>
-                          ${Number(g.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          ${Number(g.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
                         </Text>
                       )}
                       {g.sku && (
@@ -1472,7 +1472,7 @@ export default function AdminListings() {
                       <Text style={styles.invProductName} numberOfLines={1}>{product.name || "—"}</Text>
                       {product.price != null && (
                         <Text style={styles.invPrice}>
-                          ${Number(product.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          ${Number(product.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
                         </Text>
                       )}
 

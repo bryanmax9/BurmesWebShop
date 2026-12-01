@@ -33,7 +33,7 @@ const SearchedProducts = ({ productsFiltered, onProductPress }) => {
               </Text>
               {item.price && (
                 <Text style={styles.productPrice}>
-                  ${item.price.toLocaleString()}
+                  ${item.price.toLocaleString()} USD
                 </Text>
               )}
             </View>
