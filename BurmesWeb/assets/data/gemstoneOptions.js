@@ -99,6 +99,23 @@ export const GEM_TREATMENTS = [
   { key: "other", label: "Otro" },
 ];
 
+/** Treatments that fill fractures (oil, resin…): they get a grade and, for emeralds, a filler type. */
+export const CLARITY_TREATMENT_KEYS = ["clarity_oil", "fracture_fill"];
+
+/** GIA's quantification of clarity enhancement. */
+export const GEM_CLARITY_GRADES = [
+  { key: "f1", label: "F1", desc: "Mejora de claridad menor" },
+  { key: "f2", label: "F2", desc: "Mejora de claridad moderada" },
+  { key: "f3", label: "F3", desc: "Mejora de claridad significativa" },
+];
+
+/** Filler identification GIA reports for emeralds. */
+export const GEM_FILLER_TYPES = [
+  { key: "A", label: "Tipo A", desc: "Aceites, ceras y/o resinas naturales" },
+  { key: "B", label: "Tipo B", desc: "Resinas artificiales, como las resinas epóxicas (p. ej. Opticon, Permasafe, Araldite)" },
+  { key: "unidentified", label: "Sin identificar", desc: "Material de relleno no identificado" },
+];
+
 export const GEM_ORIGINS = [
   "Afganistán",
   "África Oriental",
@@ -141,6 +158,32 @@ export const BIRTH_MONTH_BY_KEY = byKey(BIRTH_MONTHS);
 export const GEM_COLOR_BY_KEY = byKey(GEM_COLORS);
 export const GEM_SHAPE_BY_KEY = byKey(GEM_SHAPES);
 export const GEM_TREATMENT_BY_KEY = byKey(GEM_TREATMENTS);
+export const GEM_CLARITY_GRADE_BY_KEY = byKey(GEM_CLARITY_GRADES);
+export const GEM_FILLER_BY_KEY = byKey(GEM_FILLER_TYPES);
+
+/**
+ * Gemological laboratories a stone can be certified by (the certificate is optional).
+ *  - verify(number): a link that opens that exact report on the lab's site.
+ *  - page: the lab's report-verification page, for labs that can't be linked to a specific number
+ *    (the customer pastes the number there; the app copies it for them).
+ *  - Labs with neither have no public online checker we could confirm, so the number is shown as plain text.
+ */
+export const GEM_CERT_LABS = [
+  { key: "gia", label: "GIA", verify: (n) => `https://www.gia.edu/report-check?reportno=${encodeURIComponent(n)}` },
+  { key: "grs", label: "GRS", page: "https://www.gemresearch.ch/report-verification" },
+  { key: "ssef", label: "SSEF", page: "https://www.myssef.ch" },
+  { key: "gubelin", label: "Gübelin", page: "https://gubelingemlab.com/en/gemlab/report-verification" },
+  { key: "agl", label: "AGL" }, // AGL states it has no online report check
+  { key: "igi", label: "IGI", verify: (n) => `https://www.igi.org/Verify-Your-Report/?r=${encodeURIComponent(n)}` },
+  { key: "lotus", label: "Lotus", page: "https://lotusgemology.com/reports/report-lookup-guide" },
+  { key: "aigs", label: "AIGS" },
+  { key: "cgl", label: "CGL", page: "https://www.cgl.co.jp/english/report" },
+  { key: "gfco", label: "GFCO" },
+  { key: "git", label: "GIT" },
+  { key: "hrd", label: "HRD" },
+  { key: "other", label: "Otro" },
+];
+export const GEM_CERT_LAB_BY_KEY = byKey(GEM_CERT_LABS);
 
 export const formatCarat = (n) => (n == null || Number.isNaN(Number(n)) ? "" : Number(n).toFixed(2));
 

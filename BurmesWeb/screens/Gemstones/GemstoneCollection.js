@@ -23,7 +23,8 @@ import {
   BIRTH_MONTHS,
   BIRTH_MONTH_BY_KEY,
 } from "../../assets/data/gemstoneOptions";
-import { isSold, formatPrice, gemSpecLine } from "./gemUtils";
+import { isSold, formatPrice, gemSpecLine, certInfo } from "./gemUtils";
+import CertBadge from "./CertBadge";
 import FacetedGem, { colorsFromCss } from "./FacetedGem";
 import ShapeIcon from "./ShapeIcon";
 import GemTypeIcon from "./GemTypeIcon";
@@ -257,7 +258,11 @@ function GemCard({ gem, onPress, width }) {
           <View style={[s.cardImg, s.cardNoImg]}><Text style={{ fontSize: 40 }}>💎</Text></View>
         )}
         <View style={s.tagRow}>
-          {gem.certified && <View style={s.tag}><Text style={s.tagText}>Certificada</Text></View>}
+          {certInfo(gem) && (
+            <View style={[s.tag, { justifyContent: "center" }]}>
+              {certInfo(gem).key === "gia" ? <CertBadge cert={certInfo(gem)} height={13} /> : <Text style={s.tagText}>{certInfo(gem).key ? `Cert. ${certInfo(gem).label}` : "Certificada"}</Text>}
+            </View>
+          )}
           {gem.spinFrames?.length > 0 && <View style={s.tag}><Text style={s.tagText}>360°</Text></View>}
         </View>
         {(sold || reserved) && (

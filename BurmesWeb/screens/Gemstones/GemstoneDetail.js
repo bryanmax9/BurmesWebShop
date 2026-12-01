@@ -21,7 +21,8 @@ import {
   GEM_TREATMENT_BY_KEY,
   formatCarat,
 } from "../../assets/data/gemstoneOptions";
-import { isSold, formatPrice } from "./gemUtils";
+import { isSold, formatPrice, certInfo, treatmentInfo } from "./gemUtils";
+import CertBadge from "./CertBadge";
 
 const WHATSAPP_NUMBER = "51969762316";
 const GEMSTONES_COLLECTION = "gemstones";
@@ -88,14 +89,28 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
     ? [gem.length, gem.width, gem.depth].map((v) => (v != null ? Number(v).toFixed(2) : "—")).join(" × ") + " mm"
     : null;
 
+  const cert = certInfo(gem);
+  const treat = treatmentInfo(gem);
+
   const specs = [
     ["Tipo de gema", GEM_TYPE_BY_KEY[gem.gemType]?.label],
     ["Color", colors],
     ["Forma", GEM_SHAPE_BY_KEY[gem.shape]?.label],
     ["Peso", gem.caratWeight != null ? `${formatCarat(gem.caratWeight)} ct` : null],
     ["Medidas (L × A × P)", dims],
-    ["Tratamiento", GEM_TREATMENT_BY_KEY[gem.treatment]?.label],
-    ["Certificación", gem.certified ? `Sí${gem.certLab ? ` · ${gem.certLab}` : ""}` : "No"],
+    [
+      "Tratamiento",
+      treat && treat.summary,
+      treat && (
+        <View style={{ flex: 1, alignItems: "flex-end" }}>
+          <Text style={s.specV}>{treat.summary}</Text>
+          {treat.notes.map((n) => (
+            <Text key={n} style={s.specNote}>{n}</Text>
+          ))}
+        </View>
+      ),
+    ],
+    ["Certificación", cert ? "Sí" : "No", cert ? <CertBadge cert={cert} height={22} showNumber align="flex-end" /> : null],
     ["Origen", gem.origin],
     ["SKU", gem.sku],
   ].filter(([, v]) => v);
@@ -103,9 +118,8 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
   // The facts buyers look for first, shown right under the price.
   const highlights = [
     ["Origen", gem.origin && gem.origin !== "No determinado" ? gem.origin : null],
-    ["Tratamiento", GEM_TREATMENT_BY_KEY[gem.treatment]?.label],
+    ["Tratamiento", treat && treat.summary],
     ["Peso", gem.caratWeight != null ? `${formatCarat(gem.caratWeight)} ct` : null],
-    ["Certificación", gem.certified ? gem.certLab || "Sí" : null],
   ].filter(([, v]) => v);
 
   const thumb = (m) => (m.type === "video" ? null : m.url);
@@ -165,7 +179,7 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
           <Text style={s.title}>{gem.name}</Text>
           <Text style={s.price}>{formatPrice(gem.price)}</Text>
 
-          {highlights.length > 0 && (
+          {(highlights.length > 0 || cert) && (
             <View style={s.hlRow}>
               {highlights.map(([k, v]) => (
                 <View key={k} style={s.hl}>
@@ -173,16 +187,22 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
                   <Text style={s.hlV}>{v}</Text>
                 </View>
               ))}
+              {cert && (
+                <View style={[s.hl, { justifyContent: "center" }]}>
+                  <Text style={s.hlK}>Certificado</Text>
+                  <View style={{ marginTop: 6 }}><CertBadge cert={cert} height={26} showNumber /></View>
+                </View>
+              )}
             </View>
           )}
 
           {!!gem.description && <Text style={s.desc}>{gem.description}</Text>}
 
           <View style={s.specs}>
-            {specs.map(([k, v], i) => (
-              <View key={k} style={[s.specRow, i % 2 === 0 && s.specZebra]}>
+            {specs.map(([k, v, node], i) => (
+              <View key={k} style={[s.specRow, i % 2 === 0 && s.specZebra, node && { alignItems: "center" }]}>
                 <Text style={s.specK}>{k}</Text>
-                <Text style={s.specV}>{v}</Text>
+                {node || <Text style={s.specV}>{v}</Text>}
               </View>
             ))}
           </View>
@@ -241,6 +261,7 @@ const s = StyleSheet.create({
   specs: { marginTop: 24, borderWidth: 1, borderColor: "#eee" },
   specRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 11, paddingHorizontal: 14, gap: 16 },
   specZebra: { backgroundColor: "#faf9f6" },
+  specNote: { fontSize: 12, color: "#777", textAlign: "right", marginTop: 3, lineHeight: 17 },
   specK: { fontSize: 13, color: "#777", flexShrink: 0 },
   specV: { fontSize: 14, color: "#1a1a1a", fontWeight: "600", textAlign: "right", flexShrink: 1 },
   cta: { backgroundColor: "#1a1a1a", paddingVertical: 15, alignItems: "center", borderRadius: 4 },

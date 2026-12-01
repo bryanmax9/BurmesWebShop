@@ -21,6 +21,10 @@ import {
   GEM_SHAPES,
   GEM_TREATMENTS,
   GEM_ORIGINS,
+  GEM_CERT_LABS,
+  GEM_CLARITY_GRADES,
+  GEM_FILLER_TYPES,
+  CLARITY_TREATMENT_KEYS,
   INVENTORY_STATUSES,
   BIRTH_MONTHS,
   GEM_TYPE_BY_KEY,
@@ -31,6 +35,7 @@ import FacetedGem, { colorsFromCss } from "./FacetedGem";
 import ShapeIcon from "./ShapeIcon";
 import MonthTile from "./MonthTile";
 import IconPicker from "./IconPicker";
+import { certInfo } from "./gemUtils";
 import VideoThumb from "./VideoThumb";
 
 const MAX_IMAGES = 6;
@@ -120,8 +125,11 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
   const [caratWeight, setCaratWeight] = useState("");
   const [price, setPrice] = useState("");
   const [treatment, setTreatment] = useState(null);
-  const [certified, setCertified] = useState(false);
-  const [certLab, setCertLab] = useState("");
+  const [clarityGrade, setClarityGrade] = useState(null); // f1 | f2 | f3
+  const [fillerType, setFillerType] = useState(null); // A | B | unidentified (emeralds)
+  const [certLab, setCertLab] = useState(null); // lab key (gia, ssef…) or null = no certificate
+  const [certLabName, setCertLabName] = useState("");
+  const [certNumber, setCertNumber] = useState("");
   const [origin, setOrigin] = useState(null);
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
@@ -157,8 +165,12 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
       setCaratWeight(gem.caratWeight != null ? String(gem.caratWeight) : "");
       setPrice(gem.price != null ? String(gem.price) : "");
       setTreatment(gem.treatment || null);
-      setCertified(gem.certified === true);
-      setCertLab(gem.certLab || "");
+      setClarityGrade(gem.clarityGrade || null);
+      setFillerType(gem.fillerType || null);
+      const ci = certInfo(gem);
+      setCertLab(ci ? ci.key || "other" : null);
+      setCertLabName(ci && ci.key === "other" && ci.label !== "Otro laboratorio" ? ci.label : "");
+      setCertNumber(ci && ci.number ? ci.number : "");
       setOrigin(gem.origin || null);
       setLength(gem.length != null ? String(gem.length) : "");
       setWidth(gem.width != null ? String(gem.width) : "");
@@ -180,8 +192,8 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
     } else {
       setMoreOpen(false);
       setName(seed?.name || ""); setSku(seed?.sku || ""); setDescription(""); setGemType(null); setColors([]);
-      setShape(null); setCaratWeight(""); setPrice(""); setTreatment(null); setCertified(false);
-      setCertLab(""); setOrigin(null); setLength(""); setWidth(""); setDepth("");
+      setShape(null); setCaratWeight(""); setPrice(""); setTreatment(null); setClarityGrade(null); setFillerType(null);
+      setCertLab(null); setCertLabName(""); setCertNumber(""); setOrigin(null); setLength(""); setWidth(""); setDepth("");
       setCountInStock("1"); setInventoryStatus("available"); setIsFeatured(false);
       setImages([]); setVideos([]); setSpin([]);
     }
@@ -299,8 +311,12 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
         caratWeight: carat,
         price: priceN,
         treatment,
-        certified,
-        certLab: certified ? certLab.trim() || null : null,
+        clarityGrade: CLARITY_TREATMENT_KEYS.includes(treatment) && gemType === "emerald" ? clarityGrade || null : null,
+        fillerType: CLARITY_TREATMENT_KEYS.includes(treatment) && gemType === "emerald" ? fillerType || null : null,
+        certified: !!certLab,
+        certLab: certLab || null,
+        certLabName: certLab === "other" ? certLabName.trim() || null : null,
+        certNumber: certLab ? certNumber.trim() || null : null,
         origin,
         ...dims,
         countInStock: Math.floor(stock),
@@ -529,15 +545,39 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
               <Pills options={GEM_TREATMENTS} value={treatment} onChange={setTreatment} disabled={locked} />
             </Field>
 
-            <Field label="Gema certificada">
+            {CLARITY_TREATMENT_KEYS.includes(treatment) && gemType === "emerald" && (
+              <>
+                <Field label="Clasificación del material de relleno (esmeraldas)" hint="Tipo A: aceites, ceras y/o resinas naturales · Tipo B: resinas artificiales (epóxicas).">
+                  <Pills
+                    options={GEM_FILLER_TYPES.map((f) => ({ key: f.key, label: f.label }))}
+                    value={fillerType}
+                    onChange={setFillerType}
+                    disabled={locked}
+                  />
+                </Field>
+                <Field label="Grado de tratamiento (esmeraldas)" hint="Como indica el informe (GIA): F1 menor · F2 moderada · F3 significativa.">
+                  <Pills
+                    options={GEM_CLARITY_GRADES.map((g) => ({ key: g.key, label: `${g.label} · ${g.desc}` }))}
+                    value={clarityGrade}
+                    onChange={setClarityGrade}
+                    disabled={locked}
+                  />
+                </Field>
+              </>
+            )}
+
+            <Field label="Certificado (opcional)" hint="Elige el laboratorio. Con el número, el cliente puede ir a verificarlo en la página del laboratorio (GIA, IGI, GRS, SSEF, Gübelin, Lotus, CGL). Las gemas con GIA muestran su emblema.">
               <Pills
-                options={[{ key: "yes", label: "SÍ" }, { key: "no", label: "NO" }]}
-                value={certified ? "yes" : "no"}
-                onChange={(k) => setCertified(k === "yes")}
+                options={[{ key: "none", label: "Sin certificado" }, ...GEM_CERT_LABS]}
+                value={certLab || "none"}
+                onChange={(k) => setCertLab(!k || k === "none" ? null : k)}
                 disabled={locked}
               />
-              {certified && (
-                <TextInput style={[s.input, { marginTop: 10 }]} value={certLab} onChangeText={setCertLab} placeholder="Laboratorio (ej. GIA, GRS, SSEF)" placeholderTextColor="#bbb" editable={!locked} />
+              {certLab === "other" && (
+                <TextInput style={[s.input, { marginTop: 10 }]} value={certLabName} onChangeText={setCertLabName} placeholder="Nombre del laboratorio" placeholderTextColor="#bbb" editable={!locked} />
+              )}
+              {!!certLab && (
+                <TextInput style={[s.input, { marginTop: 10 }]} value={certNumber} onChangeText={setCertNumber} placeholder="Número de certificado (opcional)" placeholderTextColor="#bbb" editable={!locked} />
               )}
             </Field>
 

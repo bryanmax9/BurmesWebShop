@@ -500,7 +500,7 @@ export function AuthProvider({ children }) {
 
   const GEM_FIELDS = [
     "name", "sku", "description", "gemType", "colors", "shape", "caratWeight", "price",
-    "treatment", "certified", "certLab", "origin", "length", "width", "depth",
+    "treatment", "clarityGrade", "fillerType", "certified", "certLab", "certLabName", "certNumber", "origin", "length", "width", "depth",
     "countInStock", "inventoryStatus", "isFeatured",
     "images", "driveFileIds", "videos", "videoFileIds", "spinFrames", "spinFileIds",
   ];
