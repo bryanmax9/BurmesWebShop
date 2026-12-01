@@ -81,11 +81,21 @@ export const BIRTH_MONTHS = [
   { key: "diciembre", abbr: "DIC", label: "Diciembre", types: ["tanzanite", "zircon"] },
 ];
 
+// Keys heat / heat_beryllium / clarity_oil / none / other are kept so gems saved earlier still match.
 export const GEM_TREATMENTS = [
-  { key: "clarity_oil", label: "Mejora de claridad / aceite" },
-  { key: "heat", label: "Calor" },
-  { key: "heat_beryllium", label: "Calor (berilio)" },
   { key: "none", label: "Sin tratamiento" },
+  { key: "heat", label: "Calor" },
+  { key: "heat_beryllium", label: "Berilio" },
+  { key: "clarity_oil", label: "Aceite" },
+  { key: "thermal", label: "Térmico" },
+  { key: "thermal_fusion", label: "Fusión térmica" },
+  { key: "radiation", label: "Radiación" },
+  { key: "irradiation", label: "Irradiación" },
+  { key: "fracture_fill", label: "Relleno de fisuras" },
+  { key: "diffusion", label: "Difusión" },
+  { key: "dyed", label: "Tintado" },
+  { key: "bleached", label: "Blanqueado" },
+  { key: "coating", label: "Recubrimiento" },
   { key: "other", label: "Otro" },
 ];
 

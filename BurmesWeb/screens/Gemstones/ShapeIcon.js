@@ -91,7 +91,7 @@ const dome = () => {
 };
 
 const SHAPES = {
-  baguette: () => ({ kind: "step", pts: cutRect(34, 80, 6), rings: [0.68, 0.38] }),
+  baguette: () => ({ kind: "step", pts: [[-17, -40], [17, -40], [17, 40], [-17, 40]], insets: [6, 11.5] }),
   cushion_elongated: () => ({ kind: "brilliant", pts: roundedRect(58, 76, 20) }),
   cushion_square: () => ({ kind: "brilliant", pts: roundedRect(76, 76, 24) }),
   emerald_radiant: () => ({ kind: "step", pts: cutRect(62, 80, 14), rings: [0.76, 0.54, 0.32] }),
@@ -143,7 +143,14 @@ export default function ShapeIcon({ shape, size = 48 }) {
   let table = null;
 
   if (spec.kind === "step") {
-    spec.rings.forEach((k) => rings.push(scaleAbout(outer, c, k)));
+    if (spec.insets) {
+      // Sharp rectangle: every step is inset the same distance on all four sides.
+      spec.insets.forEach((dd) =>
+        rings.push(outer.map(([x, y]) => [x - Math.sign(x - c[0]) * dd, y - Math.sign(y - c[1]) * dd]))
+      );
+    } else {
+      spec.rings.forEach((k) => rings.push(scaleAbout(outer, c, k)));
+    }
     const inner = rings[rings.length - 1];
     outer.forEach((p, i) => lines.push([p, rings[0][i]]));
     rings.slice(0, -1).forEach((r, ri) => {

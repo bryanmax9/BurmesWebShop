@@ -85,12 +85,25 @@ const readAsBase64 = (blob, onProgress) =>
     reader.readAsDataURL(blob);
   });
 
+const REQUEST_TIMEOUT_MS = 60000;
+
 const callUpload = async (payload) => {
-  const res = await fetch(UPLOAD_FN, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+  // A request that never answers must fail (and be retried) instead of freezing the form forever.
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS) : null;
+  let res;
+  try {
+    res = await fetch(UPLOAD_FN, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+  } catch (e) {
+    throw new Error(e && e.name === "AbortError" ? "El servidor tardó demasiado en responder." : "No hay conexión con el servidor.");
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
   let json = null;
   try {
     json = await res.json();
@@ -139,6 +152,7 @@ const uploadInChunks = async (file, onProgress) => {
     );
   }
   if (!session.uploadId) throw new Error("El servidor no devolvió un identificador de subida.");
+  if (onProgress) onProgress(2); // show movement right away; the first piece can take a few seconds
 
   let last = null;
   for (let start = 0; start < file.size; start += CHUNK_BYTES) {

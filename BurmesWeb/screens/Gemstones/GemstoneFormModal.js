@@ -134,6 +134,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
   const [spin, setSpin] = useState([]); // [{ imageUrl, fileId }]
 
   const [busy, setBusy] = useState(null); // text describing the running upload
+  const [busyKind, setBusyKind] = useState(null); // "image" | "video" | "spin"
   const [progress, setProgress] = useState(0);
   const [saving, setSaving] = useState(false);
   // Drive files the admin removed/replaced; deleted only after a successful save.
@@ -188,8 +189,9 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
   const locked = saving || !!busy;
   useEffect(() => { onLockedChange && onLockedChange(locked); }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const run = async (label, fn) => {
+  const run = async (label, fn, kind) => {
     setBusy(label);
+    setBusyKind(kind || null);
     setProgress(0);
     try {
       await fn();
@@ -197,6 +199,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
       alertMsg(`Error: ${err?.message || "No se pudo subir el archivo."}`);
     } finally {
       setBusy(null);
+      setBusyKind(null);
       setProgress(0);
     }
   };
@@ -208,7 +211,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
     await run("Subiendo imagen…", async () => {
       const r = await uploadImageToDrive(file, setProgress);
       setImages((prev) => [...prev, { imageUrl: r.imageUrl, driveFileId: r.fileId }]);
-    });
+    }, "image");
   };
 
   const removeImage = (idx) => {
@@ -224,13 +227,13 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
     if (videos.length >= MAX_VIDEOS) return;
     const file = await pickFile("video/*");
     if (!file) return;
-    await run("Subiendo video…", async () => {
+    await run(`Subiendo video (${(file.size / 1048576).toFixed(1)} MB)… puede tardar unos minutos`, async () => {
       const r = await uploadImageToDrive(file, setProgress);
       setVideos((prev) => [
         ...prev,
         { videoUrl: `https://drive.google.com/file/d/${r.fileId}/preview`, driveFileId: r.fileId, fileName: file.name },
       ]);
-    });
+    }, "video");
   };
 
   const removeVideo = (idx) => {
@@ -250,7 +253,7 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
       // Replace any previous spin only once the new one is fully uploaded.
       spin.forEach((f) => f.fileId && pendingDeletes.current.push(f.fileId));
       setSpin(frames.map((f) => ({ imageUrl: f.imageUrl, fileId: f.fileId })));
-    });
+    }, "spin");
   };
 
   const removeSpin = () => {
@@ -342,6 +345,17 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
 
   const fields = (
     <>
+            {!!busy && (
+              <View style={s.busy}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <ActivityIndicator size="small" color="#1c1c1c" />
+                  <Text style={[s.busyText, { flex: 1 }]}>{busy} {Math.round(progress)}%</Text>
+                </View>
+                <View style={s.progressTrack}><View style={[s.progressFill, { width: `${Math.max(3, Math.min(100, progress))}%` }]} /></View>
+                <Text style={s.busyHint}>No cierres esta ventana hasta que termine.</Text>
+              </View>
+            )}
+
             <Field label="Tipo de gema *">
               <IconPicker options={GEM_TYPES} value={gemType} onChange={setGemType} disabled={locked} renderIcon={(t) => <GemTypeIcon type={t} size={44} />} />
             </Field>
@@ -417,6 +431,12 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
                     )}
                   </View>
                 ))}
+                {busyKind === "image" && (
+                  <View style={[s.slot, s.slotEmpty]}>
+                    <ActivityIndicator size="small" color="#1c1c1c" />
+                    <Text style={s.slotLabel}>{Math.round(progress)}%</Text>
+                  </View>
+                )}
                 {images.length < MAX_IMAGES && (
                   <TouchableOpacity style={[s.slot, s.slotEmpty]} onPress={addImage} disabled={locked}>
                     <Text style={s.plus}>+</Text>
@@ -435,6 +455,13 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
                     <TouchableOpacity style={s.slotX} onPress={() => removeVideo(idx)} disabled={locked}><Text style={s.slotXText}>✕</Text></TouchableOpacity>
                   </View>
                 ))}
+                {busyKind === "video" && (
+                  <View style={[s.slot, s.slotEmpty, s.slotVideo]}>
+                    <ActivityIndicator size="small" color="#1c1c1c" />
+                    <Text style={s.slotLabel}>{Math.round(progress)}%</Text>
+                    <Text style={s.slotName}>Subiendo…</Text>
+                  </View>
+                )}
                 {videos.length < MAX_VIDEOS && (
                   <TouchableOpacity style={[s.slot, s.slotEmpty, s.slotVideo]} onPress={addVideo} disabled={locked}>
                     <Text style={s.plus}>▶</Text>
@@ -525,12 +552,6 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
               </View>
             )}
 
-            {!!busy && (
-              <View style={s.busy}>
-                <ActivityIndicator size="small" color="#1c1c1c" />
-                <Text style={s.busyText}>{busy} {Math.round(progress)}%</Text>
-              </View>
-            )}
 
             {!embedded && (
             <View style={[s.actions, narrow && { flexWrap: "wrap", gap: 12 }]}>
@@ -613,7 +634,10 @@ const s = StyleSheet.create({
   check: { flexDirection: "row", justifyContent: "space-between", padding: 14, borderWidth: 1, borderColor: "#ddd", borderRadius: 8 },
   checkOn: { backgroundColor: "#f0ede8", borderColor: "#1c1c1c" },
   checkText: { fontSize: 14, fontWeight: "600", color: "#222" },
-  busy: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20, marginTop: 20, padding: 12, borderRadius: 8, backgroundColor: "#f0ede8" },
+  busy: { marginHorizontal: 20, marginTop: 12, marginBottom: 4, padding: 12, borderRadius: 8, backgroundColor: "#f0ede8", borderWidth: 1, borderColor: "#d9d2c2", ...(Platform.OS === "web" ? { position: "sticky", top: 8, zIndex: 20 } : {}) },
+  progressTrack: { height: 6, borderRadius: 3, backgroundColor: "#ddd6c6", marginTop: 10, overflow: "hidden" },
+  progressFill: { height: 6, backgroundColor: "#1c1c1c" },
+  busyHint: { fontSize: 11, color: "#777", marginTop: 8 },
   busyText: { fontSize: 13, fontWeight: "600", color: "#333" },
   actions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 20, marginTop: 10, borderTopWidth: 1, borderTopColor: "#eee" },
   delBtn: { paddingVertical: 11, paddingHorizontal: 18, borderRadius: 8, backgroundColor: "#fde8e6" },
