@@ -30,6 +30,7 @@ export const GEM_COLORS = [
   { key: "color_change", label: "Cambio de color", hex: "linear-gradient(135deg,#3f8f5f 50%,#8a3fa0 50%)" },
   { key: "gray", label: "Gris", hex: "#8c8f94" },
   { key: "green", label: "Verde", hex: "#1f8a5b" },
+  { key: "light_blue", label: "Celeste", hex: "#78c6ee" },
   { key: "orange", label: "Naranja", hex: "#e8731c" },
   { key: "padparadscha", label: "Padparadscha", hex: "#f08a6b" },
   { key: "paraiba", label: "Paraíba", hex: "#17c3c8" },
@@ -143,6 +144,7 @@ export const GEM_FILLER_TYPES = [
 
 export const GEM_ORIGINS = [
   "Afganistán",
+  "África",
   "África Oriental",
   "Alemania",
   "Australia",
