@@ -27,7 +27,7 @@ import {
 
 const MAX_IMAGES = 6;
 const MAX_VIDEOS = 3;
-const SKU_REGEX = /^[A-Z]{3}-\d{5}$/;
+const SKU_REGEX = /^[A-Z]{3}-\d{8}$/;
 
 const alertMsg = (msg) => {
   if (typeof window !== "undefined" && window.alert) window.alert(msg);
@@ -252,7 +252,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
     const dims = { length: toNum(length), width: toNum(width), depth: toNum(depth) };
     if (Object.values(dims).some((v) => Number.isNaN(v))) return alertMsg("Las medidas deben ser números.");
     const skuValue = sku.trim().toUpperCase();
-    if (!SKU_REGEX.test(skuValue)) return alertMsg("El SKU debe tener el formato AAA-12345 (3 letras mayúsculas, guión, 5 dígitos).");
+    if (!SKU_REGEX.test(skuValue)) return alertMsg("El SKU debe tener el formato AAA-12345678 (3 letras mayúsculas, guión, 8 dígitos).");
     if (images.length === 0) return alertMsg("Sube al menos 1 imagen. Las fotos son obligatorias para publicar.");
     const stock = toNum(countInStock);
     if (stock == null || Number.isNaN(stock) || stock < 0) return alertMsg("El stock no es válido.");
@@ -358,14 +358,14 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
               <TextInput style={s.input} value={name} onChangeText={setName} placeholder={buildGemTitle({ caratWeight, gemType, colors }) || "2.58 quilates Zafiro Durazno"} placeholderTextColor="#bbb" editable={!locked} />
             </Field>
 
-            <Field label="SKU *" hint="Formato: 3 letras + guión + 5 dígitos (ej. ARE-78445)">
+            <Field label="SKU *" hint="Formato: 3 letras + guión + 8 dígitos (ej. ARE-78445123)">
               <TextInput
                 style={[s.input, s.mono]}
                 value={sku}
                 onChangeText={(v) => setSku(v.toUpperCase().replace(/[^A-Z0-9-]/g, ""))}
-                placeholder="AAA-12345"
+                placeholder="AAA-12345678"
                 placeholderTextColor="#bbb"
-                maxLength={9}
+                maxLength={12}
                 editable={!locked}
               />
             </Field>

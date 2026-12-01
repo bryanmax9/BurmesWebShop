@@ -288,7 +288,7 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
     }
   };
 
-  const SKU_REGEX = /^[A-Z]{3}-\d{5}$/;
+  const SKU_REGEX = /^[A-Z]{3}-\d{8}$/;
 
   const showError = (msg) => {
     if (Platform.OS === "web" && typeof window !== "undefined" && window.alert) {
@@ -312,8 +312,10 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
       showError("El SKU es obligatorio.");
       return;
     }
-    if (!SKU_REGEX.test(skuValue)) {
-      showError("El SKU debe tener el formato AAA-12345 (3 letras mayúsculas, guión, 5 dígitos).");
+    // Existing products keep their current SKU (older ones have 5 digits); anything new needs 8.
+    const keepsCurrentSku = !!product && product.sku === skuValue;
+    if (!SKU_REGEX.test(skuValue) && !keepsCurrentSku) {
+      showError("El SKU debe tener el formato AAA-12345678 (3 letras mayúsculas, guión, 8 dígitos).");
       return;
     }
 
@@ -463,11 +465,11 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete }) {
                 style={[styles.formInput, styles.skuInput]}
                 value={sku}
                 onChangeText={(v) => setSku(v.toUpperCase().replace(/[^A-Z0-9-]/g, ""))}
-                placeholder="AAA-12345"
+                placeholder="AAA-12345678"
                 placeholderTextColor="#bbb"
-                maxLength={9}
+                maxLength={12}
               />
-              <Text style={styles.skuHint}>Formato: 3 letras + guión + 5 dígitos (ej. ARE-78445)</Text>
+              <Text style={styles.skuHint}>Formato: 3 letras + guión + 8 dígitos (ej. ARE-78445123)</Text>
             </View>
             <View style={styles.formField}>
               <Text style={styles.formLabel}>Categoría *</Text>
