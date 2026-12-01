@@ -22,8 +22,15 @@ import {
   GEM_TREATMENTS,
   GEM_ORIGINS,
   INVENTORY_STATUSES,
+  BIRTH_MONTHS,
+  GEM_TYPE_BY_KEY,
   buildGemTitle,
 } from "../../assets/data/gemstoneOptions";
+import GemTypeIcon from "./GemTypeIcon";
+import FacetedGem, { colorsFromCss } from "./FacetedGem";
+import ShapeIcon from "./ShapeIcon";
+import MonthTile from "./MonthTile";
+import IconPicker from "./IconPicker";
 
 const MAX_IMAGES = 6;
 const MAX_VIDEOS = 3;
@@ -328,15 +335,34 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
 
           <ScrollView style={{ maxHeight: Math.max(280, Math.min(620, winH * 0.92 - 90)) }} showsVerticalScrollIndicator={false}>
             <Field label="Tipo de gema *">
-              <Pills options={GEM_TYPES} value={gemType} onChange={setGemType} disabled={locked} />
+              <IconPicker options={GEM_TYPES} value={gemType} onChange={setGemType} disabled={locked} renderIcon={(t) => <GemTypeIcon type={t} size={44} />} />
             </Field>
 
             <Field label="Color (selección múltiple)">
-              <Pills options={GEM_COLORS} value={colors} onChange={setColors} multi disabled={locked} />
+              <IconPicker options={GEM_COLORS} value={colors} onChange={setColors} multi disabled={locked} renderIcon={(c) => <FacetedGem colors={colorsFromCss(c.hex)} size={44} />} />
             </Field>
 
             <Field label="Forma">
-              <Pills options={GEM_SHAPES} value={shape} onChange={setShape} disabled={locked} />
+              <IconPicker options={GEM_SHAPES} value={shape} onChange={setShape} disabled={locked} renderIcon={(sh) => <ShapeIcon shape={sh.key} size={46} />} />
+            </Field>
+
+            <Field label="Piedra del mes de nacimiento" hint="Se llena sola según el tipo de gema; así aparece en el filtro de la tienda.">
+              {(() => {
+                const matches = BIRTH_MONTHS.map((m, i) => ({ m, i })).filter(({ m }) => gemType && m.types.includes(gemType));
+                if (!matches.length) {
+                  return <Text style={{ fontSize: 13, color: "#888" }}>{gemType ? "Esta gema no es piedra de ningún mes." : "Elige primero el tipo de gema."}</Text>;
+                }
+                return (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                    {matches.map(({ m, i }) => (
+                      <View key={m.key} style={{ alignItems: "center", width: 88 }}>
+                        <MonthTile abbr={m.abbr} number={i + 1} hex={GEM_TYPE_BY_KEY[m.types[0]].hex} selected />
+                        <Text style={{ marginTop: 6, fontSize: 12, color: "#333", fontWeight: "600" }}>{m.label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                );
+              })()}
             </Field>
 
             <View style={[s.field, { flexDirection: "row", flexWrap: "wrap", gap: 12 }]}>
