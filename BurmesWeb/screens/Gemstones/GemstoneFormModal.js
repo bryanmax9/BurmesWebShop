@@ -96,7 +96,7 @@ const Field = ({ label, hint, children }) => (
   </View>
 );
 
-export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDelete }) {
+export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave, onDelete }) {
   const { width: winW, height: winH } = useWindowDimensions();
   const narrow = winW < 600;
   const [name, setName] = useState("");
@@ -105,6 +105,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
   const [gemType, setGemType] = useState(null);
   const [colors, setColors] = useState([]);
   const [shape, setShape] = useState(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [caratWeight, setCaratWeight] = useState("");
   const [price, setPrice] = useState("");
   const [treatment, setTreatment] = useState(null);
@@ -140,6 +141,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
       setGemType(gem.gemType || null);
       setColors(gem.colors || []);
       setShape(gem.shape || null);
+      setMoreOpen(!!(gem.caratWeight != null || gem.treatment || gem.origin || gem.certified || gem.description || gem.length != null || gem.width != null || gem.depth != null));
       setCaratWeight(gem.caratWeight != null ? String(gem.caratWeight) : "");
       setPrice(gem.price != null ? String(gem.price) : "");
       setTreatment(gem.treatment || null);
@@ -164,13 +166,14 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
       const sIds = gem.spinFileIds || [];
       setSpin(sUrls.map((u, i) => ({ imageUrl: u, fileId: sIds[i] || extractDriveFileId(u) })));
     } else {
-      setName(""); setSku(""); setDescription(""); setGemType(null); setColors([]);
+      setMoreOpen(false);
+      setName(seed?.name || ""); setSku(seed?.sku || ""); setDescription(""); setGemType(null); setColors([]);
       setShape(null); setCaratWeight(""); setPrice(""); setTreatment(null); setCertified(false);
       setCertLab(""); setOrigin(null); setLength(""); setWidth(""); setDepth("");
       setCountInStock("1"); setInventoryStatus("available"); setIsFeatured(false);
       setImages([]); setVideos([]); setSpin([]);
     }
-  }, [gem, visible]);
+  }, [gem, visible, seed]);
 
   const locked = saving || !!busy;
 
@@ -253,7 +256,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
   const handleSave = async () => {
     if (!gemType) return alertMsg("Selecciona el tipo de gema.");
     const carat = toNum(caratWeight);
-    if (carat == null || Number.isNaN(carat) || carat <= 0) return alertMsg("Ingresa un peso en quilates válido.");
+    if (Number.isNaN(carat) || (carat != null && carat <= 0)) return alertMsg("El peso en quilates no es válido.");
     const priceN = toNum(price);
     if (Number.isNaN(priceN)) return alertMsg("El precio no es válido.");
     const dims = { length: toNum(length), width: toNum(width), depth: toNum(depth) };
@@ -367,10 +370,6 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
 
             <View style={[s.field, { flexDirection: "row", flexWrap: "wrap", gap: 12 }]}>
               <View style={{ flex: 1, minWidth: 100 }}>
-                <Text style={s.label}>Quilates (ct) *</Text>
-                <TextInput style={s.input} value={caratWeight} onChangeText={setCaratWeight} keyboardType="decimal-pad" placeholder="2.58" placeholderTextColor="#bbb" editable={!locked} />
-              </View>
-              <View style={{ flex: 1, minWidth: 100 }}>
                 <Text style={s.label}>Precio (USD)</Text>
                 <TextInput style={s.input} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="3870" placeholderTextColor="#bbb" editable={!locked} />
               </View>
@@ -394,36 +393,6 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
                 maxLength={12}
                 editable={!locked}
               />
-            </Field>
-
-            <Field label="Tratamiento">
-              <Pills options={GEM_TREATMENTS} value={treatment} onChange={setTreatment} disabled={locked} />
-            </Field>
-
-            <Field label="Gema certificada">
-              <Pills
-                options={[{ key: "yes", label: "SÍ" }, { key: "no", label: "NO" }]}
-                value={certified ? "yes" : "no"}
-                onChange={(k) => setCertified(k === "yes")}
-                disabled={locked}
-              />
-              {certified && (
-                <TextInput style={[s.input, { marginTop: 10 }]} value={certLab} onChangeText={setCertLab} placeholder="Laboratorio (ej. GIA, GRS, SSEF)" placeholderTextColor="#bbb" editable={!locked} />
-              )}
-            </Field>
-
-            <Field label="Origen">
-              <Pills options={GEM_ORIGINS.map((o) => ({ key: o, label: o }))} value={origin} onChange={setOrigin} disabled={locked} />
-            </Field>
-
-            <View style={[s.field, { flexDirection: "row", flexWrap: "wrap", gap: 12 }]}>
-              {dimInput("Largo", length, setLength)}
-              {dimInput("Ancho", width, setWidth)}
-              {dimInput("Profundidad", depth, setDepth)}
-            </View>
-
-            <Field label="Descripción">
-              <TextInput style={[s.input, { minHeight: 90, textAlignVertical: "top" }]} multiline value={description} onChangeText={setDescription} placeholder="Notas sobre color, claridad, corte…" placeholderTextColor="#bbb" editable={!locked} />
             </Field>
 
             <Field label={`Imágenes (1–${MAX_IMAGES}) *`} hint="La primera es la portada en el catálogo. Toca ★ para hacer portada.">
@@ -497,6 +466,54 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
                 {isFeatured && <Text style={s.checkText}>✓</Text>}
               </TouchableOpacity>
             </View>
+
+            <View style={s.field}>
+              <TouchableOpacity style={[s.check, moreOpen && s.checkOn]} onPress={() => setMoreOpen(!moreOpen)} disabled={locked}>
+                <Text style={[s.checkText, { flex: 1, paddingRight: 8 }]}>Más detalles (opcional): quilates, medidas, tratamiento, origen, certificado, descripción</Text>
+                <Text style={s.checkText}>{moreOpen ? "▲" : "▼"}</Text>
+              </TouchableOpacity>
+            </View>
+            {moreOpen && (
+              <View>
+            <View style={[s.field, { flexDirection: "row", flexWrap: "wrap", gap: 12 }]}>
+              <View style={{ flex: 1, minWidth: 100 }}>
+                <Text style={s.label}>Quilates (ct)</Text>
+                <TextInput style={s.input} value={caratWeight} onChangeText={setCaratWeight} keyboardType="decimal-pad" placeholder="2.58" placeholderTextColor="#bbb" editable={!locked} />
+              </View>
+            </View>
+
+            <Field label="Tratamiento">
+              <Pills options={GEM_TREATMENTS} value={treatment} onChange={setTreatment} disabled={locked} />
+            </Field>
+
+            <Field label="Gema certificada">
+              <Pills
+                options={[{ key: "yes", label: "SÍ" }, { key: "no", label: "NO" }]}
+                value={certified ? "yes" : "no"}
+                onChange={(k) => setCertified(k === "yes")}
+                disabled={locked}
+              />
+              {certified && (
+                <TextInput style={[s.input, { marginTop: 10 }]} value={certLab} onChangeText={setCertLab} placeholder="Laboratorio (ej. GIA, GRS, SSEF)" placeholderTextColor="#bbb" editable={!locked} />
+              )}
+            </Field>
+
+            <Field label="Origen">
+              <Pills options={GEM_ORIGINS.map((o) => ({ key: o, label: o }))} value={origin} onChange={setOrigin} disabled={locked} />
+            </Field>
+
+            <View style={[s.field, { flexDirection: "row", flexWrap: "wrap", gap: 12 }]}>
+              {dimInput("Largo", length, setLength)}
+              {dimInput("Ancho", width, setWidth)}
+              {dimInput("Profundidad", depth, setDepth)}
+            </View>
+
+            <Field label="Descripción">
+              <TextInput style={[s.input, { minHeight: 90, textAlignVertical: "top" }]} multiline value={description} onChangeText={setDescription} placeholder="Notas sobre color, claridad, corte…" placeholderTextColor="#bbb" editable={!locked} />
+            </Field>
+
+              </View>
+            )}
 
             {!!busy && (
               <View style={s.busy}>
