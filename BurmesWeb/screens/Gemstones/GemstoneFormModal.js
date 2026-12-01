@@ -93,7 +93,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
   const { width: winW, height: winH } = useWindowDimensions();
   const narrow = winW < 600;
   const [name, setName] = useState("");
-  const [sku, setSku] = useState("GEM-");
+  const [sku, setSku] = useState("");
   const [description, setDescription] = useState("");
   const [gemType, setGemType] = useState(null);
   const [colors, setColors] = useState([]);
@@ -128,7 +128,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
     setSaving(false);
     if (gem) {
       setName(gem.name || "");
-      setSku(gem.sku || "GEM-");
+      setSku(gem.sku || "");
       setDescription(gem.description || "");
       setGemType(gem.gemType || null);
       setColors(gem.colors || []);
@@ -157,7 +157,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
       const sIds = gem.spinFileIds || [];
       setSpin(sUrls.map((u, i) => ({ imageUrl: u, fileId: sIds[i] || extractDriveFileId(u) })));
     } else {
-      setName(""); setSku("GEM-"); setDescription(""); setGemType(null); setColors([]);
+      setName(""); setSku(""); setDescription(""); setGemType(null); setColors([]);
       setShape(null); setCaratWeight(""); setPrice(""); setTreatment(null); setCertified(false);
       setCertLab(""); setOrigin(null); setLength(""); setWidth(""); setDepth("");
       setCountInStock("1"); setInventoryStatus("available"); setIsFeatured(false);
@@ -252,7 +252,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
     const dims = { length: toNum(length), width: toNum(width), depth: toNum(depth) };
     if (Object.values(dims).some((v) => Number.isNaN(v))) return alertMsg("Las medidas deben ser números.");
     const skuValue = sku.trim().toUpperCase();
-    if (!SKU_REGEX.test(skuValue)) return alertMsg("El SKU debe tener el formato AAA-12345 (ej. GEM-00001).");
+    if (!SKU_REGEX.test(skuValue)) return alertMsg("El SKU debe tener el formato AAA-12345 (3 letras mayúsculas, guión, 5 dígitos).");
     if (images.length === 0) return alertMsg("Sube al menos 1 imagen. Las fotos son obligatorias para publicar.");
     const stock = toNum(countInStock);
     if (stock == null || Number.isNaN(stock) || stock < 0) return alertMsg("El stock no es válido.");
@@ -358,11 +358,13 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
               <TextInput style={s.input} value={name} onChangeText={setName} placeholder={buildGemTitle({ caratWeight, gemType, colors }) || "2.58 quilates Zafiro Durazno"} placeholderTextColor="#bbb" editable={!locked} />
             </Field>
 
-            <Field label="SKU *" hint="Formato: 3 letras + guión + 5 dígitos (ej. GEM-00001)">
+            <Field label="SKU *" hint="Formato: 3 letras + guión + 5 dígitos (ej. ARE-78445)">
               <TextInput
                 style={[s.input, s.mono]}
                 value={sku}
                 onChangeText={(v) => setSku(v.toUpperCase().replace(/[^A-Z0-9-]/g, ""))}
+                placeholder="AAA-12345"
+                placeholderTextColor="#bbb"
                 maxLength={9}
                 editable={!locked}
               />
