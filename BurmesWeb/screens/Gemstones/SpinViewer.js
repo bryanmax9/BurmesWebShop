@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
+import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity } from "react-native";
 
 /**
  * Drag-to-rotate 360° viewer. `frames` is an ordered list of image URLs taken
  * around the stone. Dragging (mouse or touch) or using the arrow keys scrubs
- * through them; it rotates by itself until the first interaction.
+ * through them; it rotates by itself on load; the ▶/❚❚ button pauses and resumes it.
  */
-export default function SpinViewer({ frames, height = 480 }) {
+export default function SpinViewer({ frames, height = 480, background = "#ffffff" }) {
   const [idx, setIdx] = useState(0);
   const [loaded, setLoaded] = useState(0);
   const [auto, setAuto] = useState(true);
@@ -61,7 +61,7 @@ export default function SpinViewer({ frames, height = 480 }) {
   if (!n) return null;
 
   return (
-    <View style={[s.wrap, { height }]}>
+    <View style={[s.wrap, { height, backgroundColor: background }]}>
       <div
         ref={boxRef}
         tabIndex={0}
@@ -100,12 +100,24 @@ export default function SpinViewer({ frames, height = 480 }) {
           <Text style={s.hintText}>⟷  Arrastra para girar</Text>
         </View>
       )}
+      {ready && (
+        <TouchableOpacity
+          style={s.playBtn}
+          onPress={() => setAuto((a) => !a)}
+          accessibilityRole="button"
+          accessibilityLabel={auto ? "Pausar giro" : "Reproducir giro"}
+        >
+          <Text style={s.playIcon}>{auto ? "❚❚" : "▶"}</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { width: "100%", backgroundColor: "#f4f2ee", overflow: "hidden", position: "relative" },
+  wrap: { width: "100%", overflow: "hidden", position: "relative" },
+  playBtn: { position: "absolute", bottom: 12, right: 14, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(28,28,28,0.82)", alignItems: "center", justifyContent: "center" },
+  playIcon: { color: "#fff", fontSize: 13, fontWeight: "800", letterSpacing: 1 },
   loading: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(244,242,238,0.9)", gap: 10 },
   loadingText: { fontSize: 13, color: "#555", fontWeight: "600" },
   hint: { position: "absolute", bottom: 14, alignSelf: "center", backgroundColor: "rgba(28,28,28,0.78)", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20 },

@@ -31,6 +31,7 @@ import FacetedGem, { colorsFromCss } from "./FacetedGem";
 import ShapeIcon from "./ShapeIcon";
 import MonthTile from "./MonthTile";
 import IconPicker from "./IconPicker";
+import VideoThumb from "./VideoThumb";
 
 const MAX_IMAGES = 6;
 const MAX_VIDEOS = 3;
@@ -227,6 +228,11 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
     if (videos.length >= MAX_VIDEOS) return;
     const file = await pickFile("video/*");
     if (!file) return;
+    // A turntable video should become the draggable 360° view, not a plain player.
+    if (typeof window !== "undefined" && window.confirm &&
+        window.confirm("¿Este video es un giro 360° de la gema (sobre un plato giratorio)?\n\nAceptar = vista 360° (el cliente la gira arrastrando con el mouse).\nCancelar = video normal.")) {
+      return addSpin(file);
+    }
     await run(`Subiendo video (${(file.size / 1048576).toFixed(1)} MB)… puede tardar unos minutos`, async () => {
       const r = await uploadImageToDrive(file, setProgress);
       setVideos((prev) => [
@@ -242,8 +248,8 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
     setVideos((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const addSpin = async () => {
-    const file = await pickFile("video/*");
+  const addSpin = async (given) => {
+    const file = given && given.name ? given : await pickFile("video/*");
     if (!file) return;
     await run("Generando vista 360°…", async () => {
       const frames = await buildSpinFromVideo(file, (p, phase) => {
@@ -450,8 +456,8 @@ const GemstoneFormModal = forwardRef(function GemstoneFormModal(
               <View style={s.slotRow}>
                 {videos.map((v, idx) => (
                   <View key={`${v.driveFileId || idx}`} style={[s.slot, s.slotVideo]}>
-                    <Text style={{ fontSize: 26 }}>🎬</Text>
-                    <Text style={s.slotName} numberOfLines={2}>{v.fileName}</Text>
+                    <VideoThumb url={v.videoUrl} />
+                    <View style={s.slotNameBar}><Text style={s.slotNameBarText} numberOfLines={1}>{v.fileName}</Text></View>
                     <TouchableOpacity style={s.slotX} onPress={() => removeVideo(idx)} disabled={locked}><Text style={s.slotXText}>✕</Text></TouchableOpacity>
                   </View>
                 ))}
@@ -617,6 +623,8 @@ const s = StyleSheet.create({
   slotEmpty: { borderStyle: "dashed" },
   slotVideo: { backgroundColor: "#f0f0f8", borderColor: "#c8c8e8", padding: 6 },
   slotImg: { width: "100%", height: "100%" },
+  slotNameBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.55)", paddingVertical: 3, paddingHorizontal: 5 },
+  slotNameBarText: { color: "#fff", fontSize: 9, fontWeight: "600" },
   slotName: { fontSize: 10, color: "#444", fontWeight: "600", textAlign: "center", marginTop: 4 },
   plus: { fontSize: 28, color: "#888" },
   slotLabel: { fontSize: 12, color: "#666", fontWeight: "700" },

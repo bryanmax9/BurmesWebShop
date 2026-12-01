@@ -13,6 +13,7 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import Footer from "../../Shared/Footer";
 import SpinViewer from "./SpinViewer";
+import VideoThumb from "./VideoThumb";
 import {
   GEM_TYPE_BY_KEY,
   GEM_COLOR_BY_KEY,
@@ -30,7 +31,11 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
   const { width } = useWindowDimensions();
   const isSmall = width < 768;
   const hPad = width < 600 ? 20 : isSmall ? 40 : 72;
-  const mediaH = isSmall ? Math.min(width - hPad * 2, 480) : 560;
+  const [stageW, setStageW] = useState(0);
+  const [ratio, setRatio] = useState(1); // width / height of the cover photo
+  // The stage takes the cover photo's proportions, so the photo fills it (no coloured frame around it).
+  const maxH = isSmall ? 560 : 720;
+  const mediaH = stageW > 0 ? Math.round(Math.max(320, Math.min(maxH, stageW / ratio))) : isSmall ? Math.min(width - hPad * 2, 480) : 560;
 
   const cart = user ? getCart() || [] : [];
   const sold = isSold(gem);
@@ -43,6 +48,12 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
     (gem.videos || []).filter(Boolean).forEach((url) => items.push({ type: "video", url }));
     return items;
   }, [gem]);
+
+  const coverUrl = gem.images && gem.images[0];
+  useEffect(() => {
+    if (!coverUrl || typeof Image.getSize !== "function") return;
+    Image.getSize(coverUrl, (w, h) => { if (w > 0 && h > 0) setRatio(w / h); }, () => {});
+  }, [coverUrl]);
 
   const [mediaIndex, setMediaIndex] = useState(0);
   useEffect(() => setMediaIndex(0), [gem.id]);
@@ -105,10 +116,10 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
         <Text style={s.backText}>‹  Volver a gemas sueltas</Text>
       </TouchableOpacity>
 
-      <View style={[s.row, { paddingHorizontal: hPad, flexDirection: isSmall ? "column" : "row", gap: isSmall ? 28 : 56 }]}>
+      <View style={[s.row, { paddingHorizontal: hPad, paddingTop: 12, paddingBottom: isSmall ? 72 : 110, flexDirection: isSmall ? "column" : "row", gap: isSmall ? 28 : 56 }]}>
         {/* Gallery */}
         <View style={{ flex: isSmall ? undefined : 1, width: isSmall ? "100%" : undefined }}>
-          <View style={[s.stage, { height: mediaH }]}>
+          <View style={[s.stage, { height: mediaH }]} onLayout={(e) => setStageW(e.nativeEvent.layout.width)}>
             {current?.type === "spin" ? (
               <SpinViewer frames={current.frames} height={mediaH} />
             ) : current?.type === "video" ? (
@@ -134,13 +145,13 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
           </View>
 
           {media.length > 1 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingTop: 12 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingTop: 16, paddingBottom: 4 }}>
               {media.map((m, i) => (
                 <TouchableOpacity key={`${m.type}-${i}`} onPress={() => setMediaIndex(i)} style={[s.thumb, i === mediaIndex && s.thumbOn]}>
                   {thumb(m) ? (
                     <Image source={{ uri: thumb(m) }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
                   ) : (
-                    <View style={s.thumbVideo}><Text style={{ fontSize: 22 }}>▶</Text></View>
+                    <VideoThumb url={m.url} badge={28} />
                   )}
                   {m.type === "spin" && <View style={s.thumbTag}><Text style={s.thumbTagText}>360°</Text></View>}
                 </TouchableOpacity>
@@ -206,10 +217,10 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#fff", width: "100%" },
-  back: { marginTop: 16, marginBottom: 24 },
+  back: { marginTop: 24, marginBottom: 28 },
   backText: { fontSize: 14, color: "#777" },
   row: { alignItems: "flex-start" },
-  stage: { width: "100%", backgroundColor: "#f4f2ee", overflow: "hidden", position: "relative" },
+  stage: { width: "100%", backgroundColor: "#ffffff", overflow: "hidden", position: "relative" },
   noImg: { flex: 1, alignItems: "center", justifyContent: "center" },
   badge: { position: "absolute", top: 14, left: 14, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 4 },
   badgeSold: { backgroundColor: "#c0392b" },
