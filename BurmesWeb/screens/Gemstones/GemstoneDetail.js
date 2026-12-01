@@ -89,6 +89,14 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
     ["SKU", gem.sku],
   ].filter(([, v]) => v);
 
+  // The facts buyers look for first, shown right under the price.
+  const highlights = [
+    ["Origen", gem.origin && gem.origin !== "No determinado" ? gem.origin : null],
+    ["Tratamiento", GEM_TREATMENT_BY_KEY[gem.treatment]?.label],
+    ["Peso", gem.caratWeight != null ? `${formatCarat(gem.caratWeight)} ct` : null],
+    ["Certificación", gem.certified ? gem.certLab || "Sí" : null],
+  ].filter(([, v]) => v);
+
   const thumb = (m) => (m.type === "video" ? null : m.url);
 
   return (
@@ -145,6 +153,17 @@ export default function GemstoneDetail({ gem, onBack, navigate, onNavigate }) {
         <View style={{ flex: isSmall ? undefined : 1, width: isSmall ? "100%" : undefined }}>
           <Text style={s.title}>{gem.name}</Text>
           <Text style={s.price}>{formatPrice(gem.price)}</Text>
+
+          {highlights.length > 0 && (
+            <View style={s.hlRow}>
+              {highlights.map(([k, v]) => (
+                <View key={k} style={s.hl}>
+                  <Text style={s.hlK}>{k}</Text>
+                  <Text style={s.hlV}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          )}
 
           {!!gem.description && <Text style={s.desc}>{gem.description}</Text>}
 
@@ -203,6 +222,10 @@ const s = StyleSheet.create({
   thumbTagText: { color: "#fff", fontSize: 9, fontWeight: "800" },
   title: { fontSize: 30, fontWeight: "600", color: "#1a1a1a", lineHeight: 38 },
   price: { fontSize: 24, fontWeight: "700", color: "#1a1a1a", marginTop: 10 },
+  hlRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 18 },
+  hl: { borderWidth: 1, borderColor: "#d9d2c2", backgroundColor: "#fbf9f4", paddingVertical: 8, paddingHorizontal: 14, borderRadius: 4, minWidth: 110 },
+  hlK: { fontSize: 10, fontWeight: "700", letterSpacing: 1.6, color: "#9b8c6e", textTransform: "uppercase" },
+  hlV: { fontSize: 15, fontWeight: "600", color: "#1a1a1a", marginTop: 3 },
   desc: { fontSize: 15, lineHeight: 24, color: "#555", marginTop: 18 },
   specs: { marginTop: 24, borderWidth: 1, borderColor: "#eee" },
   specRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 11, paddingHorizontal: 14, gap: 16 },

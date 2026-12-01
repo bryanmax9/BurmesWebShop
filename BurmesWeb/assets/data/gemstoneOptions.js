@@ -100,23 +100,33 @@ export const GEM_TREATMENTS = [
 ];
 
 export const GEM_ORIGINS = [
+  "Afganistán",
+  "África Oriental",
+  "Alemania",
   "Australia",
+  "Birmania (Burma)",
   "Brasil",
   "Camboya",
+  "Canadá",
+  "China",
   "Colombia",
-  "África Oriental",
+  "Estados Unidos",
   "Etiopía",
   "India",
+  "Kenia",
   "Madagascar",
   "Montana (EE. UU.)",
   "Mozambique",
-  "Myanmar (Birmania)",
-  "No determinado",
+  "Nigeria",
+  "Pakistán",
+  "Perú",
   "Rusia",
   "Sri Lanka",
-  "Tanzania",
   "Tailandia",
+  "Tanzania",
+  "Vietnam",
   "Zambia",
+  "No determinado",
 ];
 
 export const INVENTORY_STATUSES = [
