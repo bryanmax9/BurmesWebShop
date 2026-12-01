@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -65,7 +65,7 @@ const INV_STATUS_LABELS = { available: "Disponible", sold: "Vendido", reserved: 
 const INV_STATUS_COLORS = { available: "#2d7a4a", sold: "#c0392b", reserved: "#b8620a" };
 const INV_STATUS_BG = { available: "#e8f5ee", sold: "#fde8e6", reserved: "#fef3e6" };
 
-function ProductFormModal({ product, visible, onClose, onSave, onDelete, onGemCategory }) {
+function ProductFormModal({ product, visible, onClose, onSave, onDelete, onSaveGem }) {
   const [name, setName] = useState("");
   const [brand, setBrand] = useState(DEFAULT_BRAND);
   const [sku, setSku] = useState("");
@@ -75,6 +75,8 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete, onGemCa
   const [isFeatured, setIsFeatured] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
+  const gemRef = useRef(null);
+  const [gemLocked, setGemLocked] = useState(false);
   const [material, setMaterial] = useState(null);
   const [gender, setGender] = useState([]);
   const [isNovios, setIsNovios] = useState(false);
@@ -96,6 +98,9 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete, onGemCa
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadNotice, setUploadNotice] = useState(null); // { type: "success" | "error", text: string }
   const [saving, setSaving] = useState(false);
+
+  // Categoría = GEMAS on a new item: the part below the category becomes the gem form (same popup).
+  const gemaMode = !product && (categoriesData || []).find((c) => (c?._id?.$oid || c?._id) === categoryId)?.name === "gemas";
 
   useEffect(() => {
     if (product) {
@@ -488,6 +493,8 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete, onGemCa
               </TouchableOpacity>
             </View>
 
+            {!gemaMode && (
+              <>
             {/* ── Material ── */}
             <View style={styles.formField}>
               <Text style={styles.formLabel}>Material</Text>
@@ -932,6 +939,20 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete, onGemCa
                 {isFeatured && <Text style={styles.checkboxCheck}>✓</Text>}
               </TouchableOpacity>
             </View>
+              </>
+            )}
+            {gemaMode && (
+              <GemstoneFormModal
+                ref={gemRef}
+                embedded
+                visible={visible}
+                extName={name}
+                extSku={sku}
+                onClose={onClose}
+                onSave={(id, data) => onSaveGem(data)}
+                onLockedChange={setGemLocked}
+              />
+            )}
             <View style={styles.formActions}>
               {product && (
                 <TouchableOpacity
@@ -951,9 +972,9 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete, onGemCa
                   <Text style={styles.cancelBtnText}>Cancelar</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.saveBtn, (saving || uploading) && styles.saveBtnDisabled]}
-                  onPress={handleSave}
-                  disabled={saving}
+                  style={[styles.saveBtn, (saving || uploading || (gemaMode && gemLocked)) && styles.saveBtnDisabled]}
+                  onPress={() => (gemaMode ? gemRef.current && gemRef.current.save() : handleSave())}
+                  disabled={saving || (gemaMode && gemLocked)}
                 >
                   {saving ? (
                     <ActivityIndicator size="small" color="#fff" />
@@ -989,13 +1010,8 @@ function ProductFormModal({ product, visible, onClose, onSave, onDelete, onGemCa
                     key={id}
                     style={[styles.categoryRow, isSelected && styles.categoryRowSelected]}
                     onPress={() => {
-                      setCategoryPickerOpen(false);
-                      // Loose gems have their own form (same 4 filters as /gemas) and collection.
-                      if (c.name === "gemas" && !product && onGemCategory) {
-                        onGemCategory({ name: name.trim(), sku: sku.trim().toUpperCase() });
-                        return;
-                      }
                       setCategoryId(id);
+                      setCategoryPickerOpen(false);
                     }}
                   >
                     <Text style={[styles.categoryRowText, isSelected && styles.categoryRowTextSelected]}>
@@ -1024,7 +1040,6 @@ export default function AdminListings() {
   const [gemsLoading, setGemsLoading] = useState(true);
   const [gemFormVisible, setGemFormVisible] = useState(false);
   const [editingGem, setEditingGem] = useState(null);
-  const [gemSeed, setGemSeed] = useState(null);
   const [loading, setLoading] = useState(true);
   const [formVisible, setFormVisible] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -1703,22 +1718,14 @@ export default function AdminListings() {
         }}
         onSave={handleSave}
         onDelete={handleDelete}
-        onGemCategory={(seed) => {
-          setFormVisible(false);
-          setEditingProduct(null);
-          setEditingGem(null);
-          setGemSeed(seed);
-          setGemFormVisible(true);
-        }}
+        onSaveGem={(data) => handleSaveGem(null, data)}
       />
       <GemstoneFormModal
         gem={editingGem}
-        seed={gemSeed}
         visible={gemFormVisible}
         onClose={() => {
           setGemFormVisible(false);
           setEditingGem(null);
-          setGemSeed(null);
         }}
         onSave={handleSaveGem}
         onDelete={handleDeleteGem}

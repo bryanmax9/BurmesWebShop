@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle } from "react";
 import {
   View,
   Text,
@@ -96,7 +96,17 @@ const Field = ({ label, hint, children }) => (
   </View>
 );
 
-export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave, onDelete }) {
+/**
+ * Loose-gem form. Two modes:
+ *  - default: its own popup (used to edit an existing gem);
+ *  - `embedded`: only the fields, to sit inside the jewelry popup when Categoría = GEMAS.
+ *    Name and SKU then come from the jewelry form (`extName`/`extSku`) and the parent
+ *    calls `ref.current.save()` from its own Guardar button.
+ */
+const GemstoneFormModal = forwardRef(function GemstoneFormModal(
+  { gem, seed, visible, embedded = false, extName = "", extSku = "", onClose, onSave, onDelete, onLockedChange },
+  ref
+) {
   const { width: winW, height: winH } = useWindowDimensions();
   const narrow = winW < 600;
   const [name, setName] = useState("");
@@ -176,6 +186,7 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
   }, [gem, visible, seed]);
 
   const locked = saving || !!busy;
+  useEffect(() => { onLockedChange && onLockedChange(locked); }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (label, fn) => {
     setBusy(label);
@@ -261,7 +272,7 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
     if (Number.isNaN(priceN)) return alertMsg("El precio no es válido.");
     const dims = { length: toNum(length), width: toNum(width), depth: toNum(depth) };
     if (Object.values(dims).some((v) => Number.isNaN(v))) return alertMsg("Las medidas deben ser números.");
-    const skuValue = sku.trim().toUpperCase();
+    const skuValue = (embedded ? extSku : sku).trim().toUpperCase();
     if (!SKU_REGEX.test(skuValue)) return alertMsg("El SKU debe tener el formato AAA-12345678 (3 letras mayúsculas, guión, 8 dígitos).");
     if (images.length === 0) return alertMsg("Sube al menos 1 imagen. Las fotos son obligatorias para publicar.");
     const stock = toNum(countInStock);
@@ -270,7 +281,7 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
     setSaving(true);
     try {
       const data = {
-        name: name.trim() || buildGemTitle({ caratWeight: carat, gemType, colors }),
+        name: (embedded ? extName : name).trim() || buildGemTitle({ caratWeight: carat, gemType, colors }),
         sku: skuValue,
         description: description.trim() || null,
         gemType,
@@ -320,6 +331,8 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
     }
   };
 
+  useImperativeHandle(ref, () => ({ save: handleSave }));
+
   const dimInput = (label, v, set) => (
     <View style={{ flex: 1, minWidth: 100 }}>
       <Text style={s.subLabel}>{label} (mm)</Text>
@@ -327,16 +340,8 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
     </View>
   );
 
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={[s.overlay, narrow && { padding: 8 }]} onPress={onClose}>
-        <Pressable style={s.modal} onPress={(e) => e.stopPropagation()}>
-          <View style={s.header}>
-            <Text style={s.title}>{gem ? "Editar gema suelta" : "Crear gema suelta"}</Text>
-            <TouchableOpacity onPress={onClose}><Text style={s.close}>✕</Text></TouchableOpacity>
-          </View>
-
-          <ScrollView style={{ maxHeight: Math.max(280, Math.min(620, winH * 0.92 - 90)) }} showsVerticalScrollIndicator={false}>
+  const fields = (
+    <>
             <Field label="Tipo de gema *">
               <IconPicker options={GEM_TYPES} value={gemType} onChange={setGemType} disabled={locked} renderIcon={(t) => <GemTypeIcon type={t} size={44} />} />
             </Field>
@@ -379,6 +384,8 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
               </View>
             </View>
 
+            {!embedded && (
+              <>
             <Field label="Título" hint="Si lo dejas vacío se genera solo (ej. “2.58 quilates Zafiro Durazno”).">
               <TextInput style={s.input} value={name} onChangeText={setName} placeholder={buildGemTitle({ caratWeight, gemType, colors }) || "2.58 quilates Zafiro Durazno"} placeholderTextColor="#bbb" editable={!locked} />
             </Field>
@@ -394,6 +401,9 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
                 editable={!locked}
               />
             </Field>
+
+              </>
+            )}
 
             <Field label={`Imágenes (1–${MAX_IMAGES}) *`} hint="La primera es la portada en el catálogo. Toca ★ para hacer portada.">
               <View style={s.slotRow}>
@@ -522,6 +532,7 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
               </View>
             )}
 
+            {!embedded && (
             <View style={[s.actions, narrow && { flexWrap: "wrap", gap: 12 }]}>
               {gem ? (
                 <TouchableOpacity style={s.delBtn} onPress={handleDelete} disabled={locked}>
@@ -537,12 +548,31 @@ export default function GemstoneFormModal({ gem, seed, visible, onClose, onSave,
                 </TouchableOpacity>
               </View>
             </View>
+            )}
+    </>
+  );
+
+  if (embedded) return fields;
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={[s.overlay, narrow && { padding: 8 }]} onPress={onClose}>
+        <Pressable style={s.modal} onPress={(e) => e.stopPropagation()}>
+          <View style={s.header}>
+            <Text style={s.title}>{gem ? "Editar gema suelta" : "Crear gema suelta"}</Text>
+            <TouchableOpacity onPress={onClose}><Text style={s.close}>✕</Text></TouchableOpacity>
+          </View>
+
+          <ScrollView style={{ maxHeight: Math.max(280, Math.min(620, winH * 0.92 - 90)) }} showsVerticalScrollIndicator={false}>
+            {fields}
           </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
   );
-}
+});
+
+export default GemstoneFormModal;
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", alignItems: "center", padding: 24 },
