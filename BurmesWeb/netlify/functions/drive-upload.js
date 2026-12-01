@@ -31,19 +31,30 @@ exports.handler = async (event) => {
     }
 
     const body = JSON.parse(event.body || "{}");
-    const { base64, mimeType, fileName } = body;
-    if (!base64) {
+    const action = body.action === "chunk-init" || body.action === "chunk" ? body.action : "upload";
+
+    // Plain upload and chunk pieces carry file data; chunk-init only describes the file.
+    if (action !== "chunk-init" && !body.base64) {
       return { statusCode: 400, body: JSON.stringify({ success: false, error: "Missing base64" }) };
     }
 
+    // Only forward known fields, plus the secrets that live in Netlify env vars.
     const payload = {
-      action: "upload",
+      action,
       key: bucketKey,
       folderId,
-      fileName: fileName || `product-${Date.now()}.jpg`,
-      mimeType: mimeType || "application/octet-stream",
-      base64,
+      fileName: body.fileName || `product-${Date.now()}.jpg`,
+      mimeType: body.mimeType || "application/octet-stream",
     };
+    if (action === "upload") payload.base64 = body.base64;
+    if (action === "chunk-init") payload.totalSize = Number(body.totalSize) || 0;
+    if (action === "chunk") {
+      payload.uploadId = String(body.uploadId || "");
+      payload.start = Number(body.start);
+      payload.end = Number(body.end);
+      payload.totalSize = Number(body.totalSize);
+      payload.base64 = body.base64;
+    }
 
     const r = await fetch(scriptUrl, {
       method: "POST",
@@ -62,7 +73,7 @@ exports.handler = async (event) => {
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ success: true, fileId: json.fileId, imageUrl: json.imageUrl }),
+      body: JSON.stringify({ success: true, fileId: json.fileId, imageUrl: json.imageUrl, uploadId: json.uploadId }),
     };
   } catch (e) {
     return {

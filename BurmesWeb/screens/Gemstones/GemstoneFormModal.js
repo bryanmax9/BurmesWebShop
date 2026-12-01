@@ -421,7 +421,7 @@ export default function GemstoneFormModal({ gem, visible, onClose, onSave, onDel
               </View>
             </Field>
 
-            <Field label={`Videos (opcional, máx. ${MAX_VIDEOS})`}>
+            <Field label={`Videos (opcional, máx. ${MAX_VIDEOS})`} hint="Hasta 150 MB por video. Los videos grandes se suben por partes y pueden tardar unos minutos.">
               <View style={s.slotRow}>
                 {videos.map((v, idx) => (
                   <View key={`${v.driveFileId || idx}`} style={[s.slot, s.slotVideo]}>
