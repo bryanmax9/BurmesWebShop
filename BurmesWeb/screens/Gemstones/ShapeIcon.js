@@ -92,6 +92,7 @@ const dome = () => {
 
 const SHAPES = {
   baguette: () => ({ kind: "step", pts: [[-17, -40], [17, -40], [17, 40], [-17, 40]], insets: [6, 11.5] }),
+  cabochon: () => ({ kind: "cab", pts: ellipse(33, 41) }),
   cushion_elongated: () => ({ kind: "brilliant", pts: roundedRect(58, 76, 20) }),
   cushion_square: () => ({ kind: "brilliant", pts: roundedRect(76, 76, 24) }),
   emerald_radiant: () => ({ kind: "step", pts: cutRect(62, 80, 14), rings: [0.76, 0.54, 0.32] }),

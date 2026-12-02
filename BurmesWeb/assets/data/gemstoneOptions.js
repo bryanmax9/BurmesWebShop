@@ -47,6 +47,7 @@ export const GEM_COLORS = [
 // Simple outline paths drawn in a 0..48 box (used by <ShapeIcon/>).
 export const GEM_SHAPES = [
   { key: "baguette", label: "Baguette", path: "M16 6h16v36H16z" },
+  { key: "cabochon", label: "Cabujón", path: "M24 5c10 0 16 8 16 19s-6 19-16 19S8 35 8 24 14 5 24 5z" },
   { key: "cushion_elongated", label: "Cojín alargado", path: "M14 6h20q6 0 6 6v24q0 6-6 6H14q-6 0-6-6V12q0-6 6-6z", scale: [0.7, 1] },
   { key: "cushion_square", label: "Cojín cuadrado", path: "M14 6h20q8 0 8 8v20q0 8-8 8H14q-8 0-8-8V14q0-8 8-8z" },
   { key: "emerald_radiant", label: "Esmeralda / Radiante", path: "M13 6h22l7 7v22l-7 7H13l-7-7V13z", scale: [0.8, 1] },
